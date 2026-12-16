@@ -1,0 +1,2663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Syllabus Progress Tracker</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-soft: #eef2ff;
+      --green: #059669;
+      --green-soft: #ecfdf5;
+      --danger: #e11d48;
+      --danger-soft: #fff1f2;
+      --radius: 16px;
+      --shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.08);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.45;
+      padding-bottom: 48px;
+    }
+
+    /* Lock Screen */
+    #lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: linear-gradient(145deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #lock-screen.active { display: flex; }
+    .lock-card {
+      width: 100%;
+      max-width: 390px;
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 28px 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+    .lock-icon {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      margin-bottom: 14px;
+    }
+    .lock-title {
+      font-size: 20px;
+      font-weight: 800;
+      margin: 0 0 6px;
+      color: var(--text);
+    }
+    .lock-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 0 0 20px;
+    }
+    .lock-input {
+      width: 100%;
+      padding: 13px 16px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      font-size: 16px;
+      text-align: center;
+      letter-spacing: 1px;
+      outline: none;
+      margin-bottom: 10px;
+      transition: border-color 0.15s;
+    }
+    .lock-input:focus { border-color: var(--primary); }
+    .lock-err {
+      min-height: 18px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--danger);
+      margin-bottom: 10px;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+    .quote-display {
+      flex: 1;
+      min-width: 0;
+      font-size: 18px;
+      font-weight: 800;
+      font-style: italic;
+      color: var(--text);
+      line-height: 1.25;
+      word-break: break-word;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn-share {
+      background: var(--green);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .btn-share:active { transform: scale(0.97); }
+    .btn-dots {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 20px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .btn-dots:active { background: #e2e8f0; }
+
+    /* Three-Dots Dropdown */
+    .menu-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+    }
+    .menu-backdrop.open { display: block; }
+    .dots-menu {
+      position: fixed;
+      top: 62px;
+      right: 14px;
+      z-index: 70;
+      width: min(315px, calc(100vw - 28px));
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.22);
+      padding: 8px;
+      display: none;
+    }
+    .dots-menu.open { display: block; }
+    .menu-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 11px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+    .menu-item:active { background: var(--surface-soft); }
+    .menu-item.highlight {
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    .menu-item .m-badge {
+      margin-left: auto;
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .menu-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 6px 8px;
+    }
+    .menu-item.danger { color: var(--danger); }
+
+    /* Main Container */
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 14px 14px 0;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    /* Subject Tabs */
+    .tabs-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+    .tabs-scroll::-webkit-scrollbar { display: none; }
+    .sub-pill {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+    .sub-pill.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .sub-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .sub-pill.active .sub-dot { background: #ffffff !important; }
+
+    /* Progress Bar Box */
+    .progress-box {
+      margin-top: 10px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 11px 13px;
+    }
+    .progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      margin-bottom: 7px;
+    }
+    .progress-label {
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .progress-count {
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+    .progress-track {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Search & Filter */
+    .controls-stack {
+      margin-top: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .input-field, .select-field, .textarea-field {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      font-family: inherit;
+    }
+    .input-field:focus, .select-field:focus, .textarea-field:focus {
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    /* Edit Mode Banner */
+    .edit-banner {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .btn-done-edit {
+      background: #d97706;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Subject Section Card */
+    .subject-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .subject-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+    .subject-badge {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .subject-stat {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .subject-edit-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      width: 100%;
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .icon-btn.danger {
+      background: var(--danger-soft);
+      border-color: #fecdd3;
+      color: var(--danger);
+    }
+
+    /* Chapters Table */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-muted);
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    th.col-first {
+      background: var(--green-soft);
+      color: var(--green);
+      text-align: center;
+    }
+    th.col-task {
+      text-align: center;
+    }
+    td {
+      padding: 12px 8px;
+      border-bottom: 1px solid #f1f5f9;
+      vertical-align: middle;
+      font-size: 14.5px;
+    }
+    tr:last-child td { border-bottom: none; }
+    td.sr-cell {
+      width: 38px;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 13px;
+    }
+    td.name-cell {
+      font-weight: 600;
+      color: var(--text);
+      min-width: 150px;
+    }
+    td.check-cell {
+      text-align: center;
+      width: 72px;
+    }
+    td.check-cell.first-col {
+      background: #f6fef9;
+    }
+    .chk-box {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 900;
+      color: transparent;
+      transition: all 0.12s;
+    }
+    .chk-box.checked {
+      background: var(--green);
+      border-color: var(--green);
+      color: #ffffff;
+    }
+    .chap-edit-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+    }
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0 0 3px;
+      color: var(--text);
+    }
+    .modal-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+    .btn-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 12px 0 6px;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Color Swatches */
+    .swatch-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      cursor: pointer;
+    }
+    .swatch.selected {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    /* List rows inside modals */
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      margin-bottom: 8px;
+      background: var(--surface-soft);
+    }
+    .list-row.active-exam {
+      background: var(--green-soft);
+      border-color: #a7f3d0;
+    }
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    /* Filter chips in Exam Modal */
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .f-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .f-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Share Preview Box */
+    .share-preview-box {
+      background: #e2e8f0;
+      border-radius: 14px;
+      padding: 10px;
+      max-height: 46vh;
+      overflow-y: auto;
+      text-align: center;
+      margin: 10px 0;
+    }
+    .share-preview-box img {
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+      display: block;
+    }
+    .share-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    /* Full-Screen Image Viewer for WebView fallback */
+    #fullscreen-viewer {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #0f172a;
+      display: none;
+      flex-direction: column;
+    }
+    #fullscreen-viewer.open { display: flex; }
+    .fv-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 14px;
+      background: #1e293b;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .fv-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      text-align: center;
+    }
+    .fv-body img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.28);
+      z-index: 99998;
+      opacity: 0;
+      transition: all 0.22s ease;
+      pointer-events: none;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #print-sheet-area, #print-sheet-area * { visibility: visible; }
+      #print-sheet-area {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        background: #fff;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- One-Time Permanent Activation Lock Screen -->
+  <div id="lock-screen">
+    <div class="lock-card">
+      <div class="lock-icon">🔒</div>
+      <h2 class="lock-title">Activation Required</h2>
+      <p class="lock-sub">Enter your one-time activation password to unlock Syllabus Progress Tracker permanently on this device.</p>
+      <input type="password" id="lock-pwd-input" class="lock-input" placeholder="Enter activation password" onkeydown="if(event.key==='Enter') window.app.unlockApp()" />
+      <div id="lock-err" class="lock-err"></div>
+      <button type="button" class="btn-primary" style="width:100%;" onclick="window.app.unlockApp()">Unlock Permanently</button>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div id="header-quote" class="quote-display">Tapasya</div>
+    <div class="top-actions">
+      <button type="button" class="btn-share" onclick="window.app.openShareModal()">
+        <span>📤</span><span>Share</span>
+      </button>
+      <button type="button" class="btn-dots" aria-label="Menu" onclick="window.app.toggleMenu()">⋮</button>
+    </div>
+  </header>
+
+  <!-- Three-Dots Dropdown Menu -->
+  <div id="menu-backdrop" class="menu-backdrop" onclick="window.app.closeMenu()"></div>
+  <nav id="dots-menu" class="dots-menu">
+    <button type="button" class="menu-item highlight" onclick="window.app.openExamsModal()">
+      <span>🎓</span>
+      <span>Switch / Manage Exams</span>
+      <span id="menu-active-exam" class="m-badge">NEET UG</span>
+    </button>
+    <button type="button" class="menu-item" onclick="window.app.openColumnsModal()">
+      <span>📊</span>
+      <span>Manage Tracking Columns</span>
+    </button>
+    <button type="button" class="menu-item" onclick="window.app.openAddSubjectModal()">
+      <span>➕</span>
+      <span>Add New Subject</span>
+    </button>
+    <button type="button" class="menu-item" onclick="window.app.openAddChapterModal()">
+      <span>📝</span>
+      <span>Add Chapter(s)</span>
+    </button>
+    <button type="button" class="menu-item" onclick="window.app.toggleEditMode()">
+      <span>✏️</span>
+      <span id="menu-edit-label">Edit, Reorder & Delete Mode</span>
+    </button>
+    <div class="menu-divider"></div>
+    <button type="button" class="menu-item" onclick="window.app.openQuoteModal()">
+      <span>✨</span>
+      <span>Motivational Quote</span>
+    </button>
+    <button type="button" class="menu-item danger" onclick="window.app.confirmResetDefault()">
+      <span>🔄</span>
+      <span>Reset Default Data</span>
+    </button>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="container">
+    <div id="edit-banner" class="edit-banner" style="display:none;">
+      <span>✏️ Edit, Reorder & Delete Mode Active</span>
+      <button type="button" class="btn-done-edit" onclick="window.app.toggleEditMode()">Done Editing</button>
+    </div>
+
+    <section class="card">
+      <div id="subject-tabs" class="tabs-scroll"></div>
+
+      <div class="progress-box">
+        <div class="progress-top">
+          <span id="progress-label" class="progress-label">OVERALL PROGRESS</span>
+          <span id="progress-count" class="progress-count">0 / 0 Chapters (0%)</span>
+        </div>
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill" style="width:0%;"></div>
+        </div>
+      </div>
+
+      <div class="controls-stack">
+        <input type="text" id="search-input" class="input-field" placeholder="🔍 Search chapter..." oninput="window.app.onFilterChange()" />
+        <select id="status-filter" class="select-field" onchange="window.app.onFilterChange()">
+          <option value="all">All Status</option>
+          <option value="completed">Completed</option>
+          <option value="pending">Pending</option>
+        </select>
+      </div>
+    </section>
+
+    <div id="subjects-container"></div>
+  </main>
+
+  <!-- Modal: Switch / Manage Exams -->
+  <div id="modal-exams" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title">Switch / Manage Exams</h3>
+          <p class="modal-sub">Each exam keeps its own separate syllabus & progress</p>
+        </div>
+        <button type="button" class="btn-close" onclick="window.app.closeModal('modal-exams')">✕</button>
+      </div>
+      <div class="filter-pills" id="exam-lang-filters">
+        <button type="button" class="f-pill active" onclick="window.app.setExamLangFilter('all')">All (24)</button>
+        <button type="button" class="f-pill" onclick="window.app.setExamLangFilter('en')">English (12)</button>
+        <button type="button" class="f-pill" onclick="window.app.setExamLangFilter('hi')">हिन्दी (12)</button>
+      </div>
+      <div id="exams-list" style="max-height:240px; overflow-y:auto; padding-right:2px;"></div>
+
+      <label class="field-label">Add New Exam</label>
+      <input type="text" id="new-exam-name" class="input-field" placeholder="e.g. IAT 2027, Boards, Custom Exam" />
+      <label class="field-label">Starting Template</label>
+      <select id="new-exam-template" class="select-field">
+        <option value="empty">Start Empty (Add own subjects)</option>
+        <option value="pcmb">Pre-fill PCMB Subjects (Physics, Chemistry, Biology, Maths)</option>
+      </select>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" style="width:100%;" onclick="window.app.addExam()">+ Add Exam</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Manage Tracking Columns -->
+  <div id="modal-columns" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title">Manage Tracking Columns</h3>
+          <p class="modal-sub">Reorder, rename, add, or remove checkbox columns</p>
+        </div>
+        <button type="button" class="btn-close" onclick="window.app.closeModal('modal-columns')">✕</button>
+      </div>
+      <div id="columns-list"></div>
+      <label class="field-label">Add New Column</label>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="new-col-name" class="input-field" placeholder="e.g. Short Notes, Mock Test" onkeydown="if(event.key==='Enter') window.app.addColumn()" />
+        <button type="button" class="btn-primary" style="flex-shrink:0;" onclick="window.app.addColumn()">+ Add</button>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" onclick="window.app.closeModal('modal-columns')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add New Subject -->
+  <div id="modal-add-subject" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title">Add New Subject</h3>
+          <p class="modal-sub">Create a new subject tab in the active exam</p>
+        </div>
+        <button type="button" class="btn-close" onclick="window.app.closeModal('modal-add-subject')">✕</button>
+      </div>
+      <label class="field-label">Subject Name</label>
+      <input type="text" id="new-subject-name" class="input-field" placeholder="e.g. Organic Chemistry, General Science" onkeydown="if(event.key==='Enter') window.app.createSubject()" />
+      <label class="field-label">Badge Color</label>
+      <div id="swatch-picker" class="swatch-row"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="window.app.closeModal('modal-add-subject')">Cancel</button>
+        <button type="button" class="btn-primary" onclick="window.app.createSubject()">Create Subject</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Chapter(s) -->
+  <div id="modal-add-chapter" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title">Add Chapter(s)</h3>
+          <p class="modal-sub">Add one chapter or paste multiple lines at once</p>
+        </div>
+        <button type="button" class="btn-close" onclick="window.app.closeModal('modal-add-chapter')">✕</button>
+      </div>
+      <label class="field-label">Select Subject</label>
+      <select id="add-chap-subject" class="select-field"></select>
+      <label class="field-label">Chapter Name(s) — One Per Line</label>
+      <textarea id="add-chap-names" class="textarea-field" rows="5" placeholder="Chapter 1&#10;Chapter 2&#10;Chapter 3"></textarea>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="window.app.closeModal('modal-add-chapter')">Cancel</button>
+        <button type="button" class="btn-primary" onclick="window.app.saveChapters()">Add Chapter(s)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Rename Item (Subject / Chapter / Column) -->
+  <div id="modal-rename" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="rename-modal-title" class="modal-title">Rename</h3>
+          <p class="modal-sub">Enter the updated name below</p>
+        </div>
+        <button type="button" class="btn-close" onclick="window.app.closeModal('modal-rename')">✕</button>
+      </div>
+      <label class="field-label">New Name</label>
+      <input type="text" id="rename-input" class="input-field" onkeydown="if(event.key==='Enter') window.app.confirmRename()" />
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="window.app.closeModal('modal-rename')">Cancel</button>
+        <button type="button" class="btn-primary" onclick="window.app.confirmRename()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Motivational Quote -->
+  <div id="modal-quote" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title">Motivational Quote</h3>
+          <p class="modal-sub">Displayed at the top-left of your tracker</p>
+        </div>
+        <button type="button" class="btn-close" onclick="window.app.closeModal('modal-quote')">✕</button>
+      </div>
+      <label class="field-label">Header Quote</label>
+      <input type="text" id="quote-input" class="input-field" placeholder="Tapasya" onkeydown="if(event.key==='Enter') window.app.saveQuote()" />
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="window.app.closeModal('modal-quote')">Cancel</button>
+        <button type="button" class="btn-primary" onclick="window.app.saveQuote()">Save Quote</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Delete / Reset -->
+  <div id="modal-confirm" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="confirm-title" class="modal-title">Are you sure?</h3>
+          <p id="confirm-msg" class="modal-sub">This action cannot be undone.</p>
+        </div>
+        <button type="button" class="btn-close" onclick="window.app.closeModal('modal-confirm')">✕</button>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="window.app.closeModal('modal-confirm')">Cancel</button>
+        <button type="button" class="btn-danger" onclick="window.app.runConfirmAction()">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Share Printed Tracker Sheet -->
+  <div id="modal-share" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title">Share Printed Tracker Sheet</h3>
+          <p class="modal-sub">Clean paper checklist with empty square boxes (☐)</p>
+        </div>
+        <button type="button" class="btn-close" onclick="window.app.closeModal('modal-share')">✕</button>
+      </div>
+      <div class="share-preview-box">
+        <img id="share-preview-img" alt="Syllabus Tracker Sheet Preview" />
+      </div>
+      <p style="font-size:12px; color:var(--text-muted); text-align:center; margin:4px 0 0;">
+        Tip: Tap <b>Share Image</b> or press &amp; hold the sheet image above to save or send directly.
+      </p>
+      <div class="share-btn-row">
+        <button type="button" class="btn-secondary" onclick="window.app.downloadSheetPNG()">Download PNG</button>
+        <button type="button" class="btn-share" style="justify-content:center; border-radius:12px;" onclick="window.app.shareSheetImage()">📤 Share Image</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Viewer for WebView Image Save / Print -->
+  <div id="fullscreen-viewer">
+    <div class="fv-bar">
+      <span style="font-size:13px; font-weight:700;">Press &amp; Hold Image to Save / Share</span>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn-primary" style="padding:7px 12px; font-size:12.5px;" onclick="window.print()">🖨️ Print / PDF</button>
+        <button type="button" class="btn-secondary" style="padding:7px 12px; font-size:12.5px;" onclick="window.app.closeFullscreenViewer()">Close</button>
+      </div>
+    </div>
+    <div class="fv-body" id="print-sheet-area">
+      <img id="fv-img" alt="Full Sheet" />
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = 'spt_v6_state';
+      var LOCK_KEY = 'spt_v6_unlocked';
+      var SECRET_PWD = 'U10101231l';
+
+      var COLORS = [
+        { hex: '#10b981', soft: '#ecfdf5', text: '#065f46' },
+        { hex: '#f59e0b', soft: '#fffbeb', text: '#92400e' },
+        { hex: '#6366f1', soft: '#eef2ff', text: '#3730a3' },
+        { hex: '#f43f5e', soft: '#fff1f2', text: '#9f1239' },
+        { hex: '#06b6d4', soft: '#ecfeff', text: '#155e75' },
+        { hex: '#8b5cf6', soft: '#f5f3ff', text: '#5b21b6' }
+      ];
+
+      function mkSub(name, colorIdx, chaps, colsCount) {
+        return {
+          id: 'sub_' + Math.random().toString(36).slice(2, 9),
+          name: name,
+          colorIdx: colorIdx % COLORS.length,
+          chapters: chaps.map(function (c) {
+            return {
+              id: 'ch_' + Math.random().toString(36).slice(2, 9),
+              name: c,
+              checks: new Array(colsCount || 4).fill(false)
+            };
+          })
+        };
+      }
+
+      function buildDefaultExams() {
+        var defaultCols = ['Completed', 'PYQs Done', 'Module', 'Revision'];
+        var raw = [
+          {
+            id: 'neet_en', name: 'NEET UG (English)', lang: 'en',
+            subjects: [
+              mkSub('Biology', 0, [
+                'The Living World', 'Biological Classification', 'Plant Kingdom', 'Animal Kingdom',
+                'Morphology of Flowering Plants', 'Anatomy of Flowering Plants', 'Structural Organisation in Animals',
+                'Cell: The Unit of Life', 'Biomolecules', 'Cell Cycle and Cell Division',
+                'Photosynthesis in Higher Plants', 'Respiration in Plants', 'Plant Growth and Development',
+                'Breathing and Exchange of Gases', 'Body Fluids and Circulation', 'Excretory Products and their Elimination',
+                'Locomotion and Movement', 'Neural Control and Coordination', 'Chemical Coordination and Integration',
+                'Sexual Reproduction in Flowering Plants', 'Human Reproduction', 'Reproductive Health',
+                'Principles of Inheritance and Variation', 'Molecular Basis of Inheritance', 'Evolution',
+                'Human Health and Disease', 'Microbes in Human Welfare', 'Biotechnology: Principles and Processes',
+                'Biotechnology and its Applications', 'Organisms and Populations', 'Ecosystem', 'Biodiversity and Conservation'
+              ], 4),
+              mkSub('Chemistry', 1, [
+                'Some Basic Concepts of Chemistry', 'Structure of Atom', 'Classification of Elements and Periodicity',
+                'Chemical Bonding and Molecular Structure', 'Chemical Thermodynamics', 'Equilibrium',
+                'Redox Reactions', 'Organic Chemistry: Basic Principles & Techniques', 'Hydrocarbons',
+                'Solutions', 'Electrochemistry', 'Chemical Kinetics', 'The d- and f-Block Elements',
+                'Coordination Compounds', 'Haloalkanes and Haloarenes', 'Alcohols, Phenols and Ethers',
+                'Aldehydes, Ketones and Carboxylic Acids', 'Amines', 'Biomolecules (Chemistry)', 'Principles Related to Practical Chemistry'
+              ], 4),
+              mkSub('Physics', 2, [
+                'Physics and Measurement', 'Kinematics', 'Laws of Motion', 'Work, Energy and Power',
+                'Rotational Motion', 'Gravitation', 'Properties of Solids and Liquids', 'Thermodynamics',
+                'Kinetic Theory of Gases', 'Oscillations and Waves', 'Electrostatics', 'Current Electricity',
+                'Magnetic Effects of Current and Magnetism', 'Electromagnetic Induction and Alternating Currents',
+                'Electromagnetic Waves', 'Optics', 'Dual Nature of Matter and Radiation', 'Atoms and Nuclei',
+                'Electronic Devices', 'Experimental Skills'
+              ], 4)
+            ]
+          },
+          {
+            id: 'neet_hi', name: 'NEET UG (हिन्दी)', lang: 'hi',
+            subjects: [
+              mkSub('जीव विज्ञान', 0, [
+                'जीव जगत', 'जीव जगत का वर्गीकरण', 'वनस्पति जगत', 'प्राणि जगत',
+                'पुष्पी पादपों की आकारिकी', 'पुष्पी पादपों का शारीर', 'प्राणियों में संरचनात्मक संगठन',
+                'कोशिका: जीवन की इकाई', 'जैव अणु', 'कोशिका चक्र और कोशिका विभाजन',
+                'उच्च पादपों में प्रकाश संश्लेषण', 'पादप में श्वसन', 'पादप वृद्धि एवं परिवर्धन',
+                'श्वसन और गैसों का विनिमय', 'शरीर द्रव तथा परिसंचरण', 'उत्सर्जी उत्पाद एवं उनका निष्कासन',
+                'गमन एवं संचलन', 'तंत्रिकीय नियंत्रण एवं समन्वय', 'रासायनिक समन्वय तथा एकीकरण',
+                'पुष्पी पादपों में लैंगिक जनन', 'मानव जनन', 'जनन स्वास्थ्य',
+                'वंशागति तथा विविधता के सिद्धांत', 'वंशागति के आणविक आधार', 'विकास',
+                'मानव स्वास्थ्य तथा रोग', 'मानव कल्याण में सूक्ष्म जीव', 'जैव प्रौद्योगिकी: सिद्धांत व प्रक्रम',
+                'जैव प्रौद्योगिकी एवं उसके उपयोग', 'जीव और समष्टियाँ', 'पारितंत्र', 'जैव विविधता एवं संरक्षण'
+              ], 4),
+              mkSub('रसायन विज्ञान', 1, [
+                'रसायन विज्ञान की कुछ मूल अवधारणाएँ', 'परमाणु की संरचना', 'तत्वों का वर्गीकरण एवं गुणधर्मों में आवर्तिता',
+                'रासायनिक आबंधन तथा आणविक संरचना', 'ऊष्मागतिकी', 'साम्यावस्था',
+                'अपचयोपचय अभिक्रियाएँ', 'कार्बनिक रसायन: कुछ आधारभूत सिद्धांत तथा तकनीकें', 'हाइड्रोकार्बन',
+                'विलयन', 'वैद्युतरसायन', 'रासायनिक बलगतिकी', 'd- एवं f- ब्लॉक के तत्व',
+                'उपसहसंयोजन यौगिक', 'हैलोऐल्केन तथा हैलोऐरीन', 'ऐल्कोहॉल, फीनॉल एवं ईथर',
+                'ऐल्डिहाइड, कीटोन एवं कार्बोक्सिलिक अम्ल', 'ऐमीन', 'जैव-अणु', 'प्रायोगिक रसायन से संबंधित सिद्धांत'
+              ], 4),
+              mkSub('भौतिक विज्ञान', 2, [
+                'भौतिकी तथा मापन', 'शुद्धगतिकी', 'गति के नियम', 'कार्य, ऊर्जा तथा शक्ति',
+                'घूर्णी गति', 'गुरुत्वाकर्षण', 'ठोसों तथा द्रवों के गुण', 'ऊष्मागतिकी',
+                'गैसों का अणुगति सिद्धांत', 'दोलन तथा तरंगें', 'स्थिरवैद्युतिकी', 'विद्युत धारा',
+                'धारा के चुंबकीय प्रभाव तथा चुंबकत्व', 'वैद्युतचुंबकीय प्रेरण तथा प्रत्यावर्ती धाराएँ',
+                'वैद्युतचुंबकीय तरंगें', 'प्रकाशिकी', 'द्रव्य तथा विकिरण की द्वैत प्रकृति', 'परमाणु तथा नाभिक',
+                'इलेक्ट्रॉनिक युक्तियाँ', 'प्रायोगिक कौशल'
+              ], 4)
+            ]
+          },
+          {
+            id: 'jee_en', name: 'JEE Main (English)', lang: 'en',
+            subjects: [
+              mkSub('Mathematics', 3, [
+                'Sets, Relations and Functions', 'Complex Numbers and Quadratic Equations', 'Matrices and Determinants',
+                'Permutations and Combinations', 'Binomial Theorem and its Simple Applications', 'Sequence and Series',
+                'Limit, Continuity and Differentiability', 'Integral Calculus', 'Differential Equations',
+                'Co-ordinate Geometry', 'Three Dimensional Geometry', 'Vector Algebra',
+                'Statistics and Probability', 'Trigonometry'
+              ], 4),
+              mkSub('Physics', 2, [
+                'Units and Measurements', 'Kinematics', 'Laws of Motion', 'Work, Energy and Power',
+                'Rotational Motion', 'Gravitation', 'Properties of Solids and Liquids', 'Thermodynamics',
+                'Kinetic Theory of Gases', 'Oscillations and Waves', 'Electrostatics', 'Current Electricity',
+                'Magnetic Effects of Current and Magnetism', 'Electromagnetic Induction and AC',
+                'Electromagnetic Waves', 'Optics', 'Dual Nature of Matter and Radiation', 'Atoms and Nuclei',
+                'Electronic Devices', 'Experimental Skills'
+              ], 4),
+              mkSub('Chemistry', 1, [
+                'Some Basic Concepts in Chemistry', 'Atomic Structure', 'Chemical Bonding and Molecular Structure',
+                'Chemical Thermodynamics', 'Solutions', 'Equilibrium', 'Redox Reactions and Electrochemistry',
+                'Chemical Kinetics', 'Classification of Elements and Periodicity', 'p-Block Elements',
+                'd- and f-Block Elements', 'Coordination Compounds', 'Purification and Characterisation of Organic Compounds',
+                'Some Basic Principles of Organic Chemistry', 'Hydrocarbons', 'Organic Compounds Containing Halogens',
+                'Organic Compounds Containing Oxygen', 'Organic Compounds Containing Nitrogen', 'Biomolecules',
+                'Principles Related to Practical Chemistry'
+              ], 4)
+            ]
+          },
+          {
+            id: 'jee_hi', name: 'JEE Main (हिन्दी)', lang: 'hi',
+            subjects: [
+              mkSub('गणित', 3, [
+                'समुच्चय, संबंध तथा फलन', 'सम्मिश्र संख्याएँ तथा द्विघात समीकरण', 'आव्यूह तथा सारणिक',
+                'क्रमचय तथा संचय', 'द्विपद प्रमेय तथा इसके सरल अनुप्रयोग', 'अनुक्रम तथा श्रेणी',
+                'सीमा, सांतत्य तथा अवकलनीयता', 'समाकलन गणित', 'अवकल समीकरण',
+                'निर्देशांक ज्यामिति', 'त्रिविमीय ज्यामिति', 'सदिश बीजगणित',
+                'सांख्यिकी तथा प्रायिकता', 'त्रिकोणमिति'
+              ], 4),
+              mkSub('भौतिक विज्ञान', 2, [
+                'मात्रक तथा मापन', 'शुद्धगतिकी', 'गति के नियम', 'कार्य, ऊर्जा तथा शक्ति',
+                'घूर्णी गति', 'गुरुत्वाकर्षण', 'ठोसों तथा द्रवों के गुण', 'ऊष्मागतिकी',
+                'गैसों का अणुगति सिद्धांत', 'दोलन तथा तरंगें', 'स्थिरवैद्युतिकी', 'विद्युत धारा',
+                'धारा के चुंबकीय प्रभाव तथा चुंबकत्व', 'वैद्युतचुंबकीय प्रेरण तथा प्रत्यावर्ती धारा',
+                'वैद्युतचुंबकीय तरंगें', 'प्रकाशिकी', 'द्रव्य तथा विकिरण की द्वैत प्रकृति', 'परमाणु तथा नाभिक',
+                'इलेक्ट्रॉनिक युक्तियाँ', 'प्रायोगिक कौशल'
+              ], 4),
+              mkSub('रसायन विज्ञान', 1, [
+                'रसायन की कुछ मूल अवधारणाएँ', 'परमाणु संरचना', 'रासायनिक आबंधन तथा आणविक संरचना',
+                'रासायनिक ऊष्मागतिकी', 'विलयन', 'साम्यावस्था', 'अपचयोपचय अभिक्रियाएँ तथा वैद्युतरसायन',
+                'रासायनिक बलगतिकी', 'तत्वों का वर्गीकरण एवं आवर्तिता', 'p-ब्लॉक तत्व',
+                'd- एवं f-ब्लॉक तत्व', 'उपसहसंयोजन यौगिक', 'कार्बनिक यौगिकों का शोधन एवं अभिलक्षणन',
+                'कार्बनिक रसायन के कुछ मूल सिद्धांत', 'हाइड्रोकार्बन', 'हैलोजन युक्त कार्बनिक यौगिक',
+                'ऑक्सीजन युक्त कार्बनिक यौगिक', 'नाइट्रोजन युक्त कार्बनिक यौगिक', 'जैव-अणु',
+                'प्रायोगिक रसायन से संबंधित सिद्धांत'
+              ], 4)
+            ]
+          },
+          {
+            id: 'cuet_en', name: 'CUET UG (English)', lang: 'en',
+            subjects: [
+              mkSub('English Language', 0, [
+                'Reading Comprehension (Factual, Narrative, Literary)', 'Verbal Ability', 'Rearranging the Parts',
+                'Choosing the Correct Word', 'Synonyms and Antonyms', 'Vocabulary & Idioms'
+              ], 4),
+              mkSub('General Test', 2, [
+                'General Knowledge & Current Affairs', 'General Mental Ability', 'Numerical Ability',
+                'Quantitative Reasoning (Arithmetic, Algebra, Geometry, Mensuration)', 'Logical and Analytical Reasoning'
+              ], 4),
+              mkSub('Domain Subjects (Core)', 4, [
+                'Class 12 NCERT Unit 1–3', 'Class 12 NCERT Unit 4–6', 'Class 12 NCERT Unit 7–9',
+                'Class 12 NCERT Unit 10–12', 'Class 12 NCERT Remaining Units & Case Studies'
+              ], 4)
+            ]
+          },
+          {
+            id: 'cuet_hi', name: 'CUET UG (हिन्दी)', lang: 'hi',
+            subjects: [
+              mkSub('हिन्दी भाषा', 0, [
+                'अपठित गद्यांश (तथ्यात्मक, वर्णनात्मक, साहित्यिक)', 'मौखिक योग्यता', 'वाक्य पुनर्व्यवस्था',
+                'सही शब्द का चयन', 'पर्यायवाची एवं विलोम शब्द', 'शब्दावली एवं मुहावरे'
+              ], 4),
+              mkSub('सामान्य परीक्षण (General Test)', 2, [
+                'सामान्य ज्ञान एवं समसामयिक घटनाएँ', 'सामान्य मानसिक योग्यता', 'संख्यात्मक योग्यता',
+                'मात्रात्मक तर्कशक्ति (अंकगणित, बीजगणित, ज्यामिति, क्षेत्रमिति)', 'तार्किक एवं विश्लेषणात्मक तर्कशक्ति'
+              ], 4),
+              mkSub('डोमेन विषय (कक्षा 12 NCERT)', 4, [
+                'कक्षा 12 NCERT इकाई 1–3', 'कक्षा 12 NCERT इकाई 4–6', 'कक्षा 12 NCERT इकाई 7–9',
+                'कक्षा 12 NCERT इकाई 10–12', 'शेष इकाइयाँ एवं केस स्टडी'
+              ], 4)
+            ]
+          },
+          {
+            id: 'ssc_cgl_en', name: 'SSC CGL (English)', lang: 'en',
+            subjects: [
+              mkSub('Quantitative Aptitude', 1, [
+                'Number System & Computation of Whole Numbers', 'Decimals, Fractions & Relationship between Numbers',
+                'Percentage', 'Ratio & Proportion', 'Square Roots & Averages', 'Interest (Simple & Compound)',
+                'Profit and Loss & Discount', 'Partnership Business', 'Mixture and Alligation',
+                'Time and Distance', 'Time & Work', 'Basic Algebraic Identities & Elementary Surds',
+                'Graphs of Linear Equations', 'Triangle & its Various Kinds of Centres',
+                'Congruence and Similarity of Triangles', 'Circle & its Chords, Tangents, Angles',
+                'Quadrilaterals & Regular Polygons', 'Right Prism, Right Circular Cone & Cylinder',
+                'Sphere, Hemispheres & Rectangular Parallelepiped', 'Trigonometric Ratios, Degree & Radian Measures',
+                'Standard Identities & Complementary Angles', 'Heights and Distances', 'Histogram, Frequency Polygon, Bar Diagram & Pie Chart'
+              ], 4),
+              mkSub('General Intelligence & Reasoning', 2, [
+                'Analogies & Similarities and Differences', 'Space Visualization & Spatial Orientation',
+                'Problem Solving & Analysis', 'Judgment & Decision Making', 'Visual Memory & Discrimination',
+                'Observation & Relationship Concepts', 'Arithmetical Reasoning & Figural Classification',
+                'Arithmetic Number Series & Non-Verbal Series', 'Coding and Decoding',
+                'Statement Conclusion & Syllogistic Reasoning', 'Venn Diagrams, Symbolic/Number Classification & Embedded Figures'
+              ], 4),
+              mkSub('General Awareness', 0, [
+                'Indian History & Culture', 'Indian Geography', 'Indian Economy & Budget',
+                'Indian Polity & Constitution', 'General Policy & Scientific Research',
+                'Physics, Chemistry & Biology (Everyday Science)', 'Static GK (Awards, Books, Sports, Neighbouring Countries)',
+                'Current Affairs (National & International)'
+              ], 4),
+              mkSub('English Comprehension', 3, [
+                'Spot the Error & Sentence Improvement', 'Fill in the Blanks', 'Synonyms, Homonyms & Antonyms',
+                'Spelling / Detecting Mis-spelt Words', 'Idioms & Phrases', 'One Word Substitution',
+                'Active / Passive Voice', 'Direct / Indirect Narration', 'Shuffling of Sentence Parts & Sentences in a Passage',
+                'Cloze Passage & Reading Comprehension'
+              ], 4)
+            ]
+          },
+          {
+            id: 'ssc_cgl_hi', name: 'SSC CGL (हिन्दी)', lang: 'hi',
+            subjects: [
+              mkSub('संख्यात्मक अभिरुचि (Maths)', 1, [
+                'संख्या पद्धति एवं पूर्ण संख्याओं की गणना', 'दशमलव, भिन्न तथा संख्याओं के बीच संबंध',
+                'प्रतिशत', 'अनुपात एवं समानुपात', 'वर्गमूल एवं औसत', 'ब्याज (साधारण एवं चक्रवृद्धि)',
+                'लाभ, हानि एवं बट्टा', 'साझेदारी व्यवसाय', 'मिश्रण एवं पृथक्करण',
+                'समय और दूरी', 'समय और कार्य', 'आधारभूत बीजगणितीय सर्वसमिकाएँ एवं करणी',
+                'रैखिक समीकरणों के ग्राफ', 'त्रिभुज एवं इसके विभिन्न केंद्र',
+                'त्रिभुजों की सर्वांगसमता एवं समरूपता', 'वृत्त, जीवा, स्पर्श रेखाएँ एवं कोण',
+                'चतुर्भुज एवं सम बहुभुज', 'लंब प्रिज्म, लंब वृत्तीय शंकु एवं बेलन',
+                'गोला, अर्धगोला एवं आयताकार समांतर षट्फलक', 'त्रिकोणमितीय अनुपात, डिग्री एवं रेडियन माप',
+                'मानक सर्वसमिकाएँ एवं पूरक कोण', 'ऊँचाई और दूरी', 'आयतचित्र, बारंबारता बहुभुज, दंड आरेख एवं पाई चार्ट'
+              ], 4),
+              mkSub('सामान्य बुद्धिमत्ता एवं तर्कशक्ति', 2, [
+                'सादृश्यता, समानताएँ एवं भिन्नताएँ', 'स्थानिक दृश्य एवं अभिविन्यास',
+                'समस्या समाधान एवं विश्लेषण', 'निर्णय क्षमता', 'दृश्य स्मृति एवं विभेदन',
+                'अवलोकन एवं संबंध अवधारणाएँ', 'अंकगणितीय तर्कशक्ति एवं आकृति वर्गीकरण',
+                'संख्या श्रृंखला एवं गैर-मौखिक श्रृंखला', 'कोडिंग और डिकोडिंग',
+                'कथन निष्कर्ष एवं न्याय निगमन', 'वेन आरेख एवं सन्निहित आकृतियाँ'
+              ], 4),
+              mkSub('सामान्य जागरूकता', 0, [
+                'भारतीय इतिहास एवं संस्कृति', 'भारतीय भूगोल', 'भारतीय अर्थव्यवस्था',
+                'भारतीय राजव्यवस्था एवं संविधान', 'वैज्ञानिक अनुसंधान',
+                'सामान्य विज्ञान (भौतिकी, रसायन, जीव विज्ञान)', 'स्टैटिक जीके (पुरस्कार, पुस्तकें, खेल, पड़ोसी देश)',
+                'समसामयिकी (राष्ट्रीय एवं अंतर्राष्ट्रीय)'
+              ], 4),
+              mkSub('अंग्रेजी बोधगम्यता (English)', 3, [
+                'Spot the Error & Sentence Improvement', 'Fill in the Blanks', 'Synonyms & Antonyms',
+                'Spelling Correction', 'Idioms & Phrases', 'One Word Substitution',
+                'Active / Passive Voice', 'Direct / Indirect Narration', 'Para Jumbles',
+                'Cloze Test & Reading Comprehension'
+              ], 4)
+            ]
+          },
+          {
+            id: 'ssc_chsl_en', name: 'SSC CHSL (English)', lang: 'en',
+            subjects: [
+              mkSub('Quantitative Aptitude', 1, [
+                'Number Systems', 'Fundamental Arithmetical Operations (Percentage, Ratio, Average, Interest, Profit & Loss, Discount, Time & Distance, Time & Work)',
+                'Algebra (Basic Identities, Linear Equations)', 'Geometry (Triangles, Circles, Tangents, Chords)',
+                'Mensuration (Triangle, Quadrilaterals, Polygons, Circle, Prism, Cone, Cylinder, Sphere)',
+                'Trigonometry (Ratios, Complementary Angles, Height & Distance)', 'Statistical Charts (Histogram, Bar Diagram, Pie Chart)'
+              ], 4),
+              mkSub('General Intelligence', 2, [
+                'Semantic, Symbolic & Figural Analogy', 'Semantic, Symbolic & Figural Classification',
+                'Semantic, Figural & Number Series', 'Problem Solving & Word Building',
+                'Coding & De-coding', 'Numerical & Symbolic Operations', 'Space Orientation & Venn Diagrams',
+                'Drawing Inferences, Punched Hole/Pattern Folding & Embedded Figures', 'Critical Thinking & Emotional/Social Intelligence'
+              ], 4),
+              mkSub('General Awareness', 0, [
+                'History, Culture & Geography', 'Economic Scene & General Policy', 'Indian Polity & Constitution',
+                'Scientific Research & General Science', 'Current Affairs & Neighbouring Countries'
+              ], 4),
+              mkSub('English Language', 3, [
+                'Spot the Error & Fill in the Blanks', 'Synonyms, Homonyms & Antonyms', 'Spellings / Detecting Mis-spelt Words',
+                'Idioms & Phrases & One Word Substitution', 'Improvement of Sentences', 'Active/Passive Voice & Direct/Indirect Narration',
+                'Shuffling of Sentence Parts & Passages', 'Cloze Passage & Comprehension Passage'
+              ], 4)
+            ]
+          },
+          {
+            id: 'ssc_chsl_hi', name: 'SSC CHSL (हिन्दी)', lang: 'hi',
+            subjects: [
+              mkSub('संख्यात्मक अभिरुचि', 1, [
+                'संख्या पद्धति', 'मौलिक अंकगणितीय संक्रियाएँ (प्रतिशत, अनुपात, औसत, ब्याज, लाभ-हानि, बट्टा, समय-दूरी, समय-कार्य)',
+                'बीजगणित (आधारभूत सर्वसमिकाएँ, रैखिक समीकरण)', 'ज्यामिति (त्रिभुज, वृत्त, स्पर्श रेखा, जीवा)',
+                'क्षेत्रमिति (त्रिभुज, चतुर्भुज, बहुभुज, वृत्त, प्रिज्म, शंकु, बेलन, गोला)',
+                'त्रिकोणमिति (अनुपात, पूरक कोण, ऊँचाई एवं दूरी)', 'सांख्यिकीय चार्ट (आयतचित्र, दंड आरेख, पाई चार्ट)'
+              ], 4),
+              mkSub('सामान्य बुद्धिमत्ता', 2, [
+                'शाब्दिक, प्रतीकात्मक एवं आकृति सादृश्यता', 'वर्गीकरण', 'संख्या एवं आकृति श्रृंखला',
+                'समस्या समाधान एवं शब्द निर्माण', 'कोडिंग-डिकोडिंग', 'संख्यात्मक संक्रियाएँ',
+                'वेन आरेख एवं कागज मोड़ना/काटना', 'सन्निहित आकृतियाँ एवं आलोचनात्मक चिंतन'
+              ], 4),
+              mkSub('सामान्य जागरूकता', 0, [
+                'इतिहास, संस्कृति एवं भूगोल', 'आर्थिक परिदृश्य एवं सामान्य नीति', 'भारतीय राजव्यवस्था एवं संविधान',
+                'वैज्ञानिक अनुसंधान एवं सामान्य विज्ञान', 'समसामयिकी एवं पड़ोसी देश'
+              ], 4),
+              mkSub('अंग्रेजी भाषा (English)', 3, [
+                'Spot the Error & Fill in the Blanks', 'Synonyms & Antonyms', 'Spelling Detection',
+                'Idioms & Phrases & One Word Substitution', 'Sentence Improvement', 'Voice & Narration',
+                'Para Jumbles', 'Cloze Test & Reading Comprehension'
+              ], 4)
+            ]
+          },
+          {
+            id: 'ssc_gd_en', name: 'SSC GD Constable (English)', lang: 'en',
+            subjects: [
+              mkSub('Elementary Mathematics', 1, [
+                'Number Systems & Computation of Whole Numbers', 'Decimals and Fractions & Relationship between Numbers',
+                'Fundamental Arithmetical Operations', 'Percentages', 'Ratio and Proportion',
+                'Averages', 'Interest', 'Profit and Loss', 'Discount',
+                'Mensuration', 'Time and Distance', 'Ratio and Time', 'Time and Work'
+              ], 4),
+              mkSub('General Intelligence & Reasoning', 2, [
+                'Analogies & Similarities and Differences', 'Spatial Visualization & Spatial Orientation',
+                'Visual Memory & Discrimination', 'Observation & Relationship Concepts',
+                'Arithmetical Reasoning & Figural Classification', 'Arithmetic Number Series & Non-Verbal Series',
+                'Coding and Decoding'
+              ], 4),
+              mkSub('General Knowledge & Awareness', 0, [
+                'India and its Neighbouring Countries', 'Sports', 'History & Culture',
+                'Geography', 'Economic Scene', 'General Polity & Indian Constitution', 'Scientific Research'
+              ], 4),
+              mkSub('English / Hindi', 3, [
+                'Error Spotting & Fill in the Blanks', 'Synonyms & Antonyms', 'Spellings & Phrases/Idioms',
+                'One Word Substitution', 'Sentence Improvement & Reading Comprehension'
+              ], 4)
+            ]
+          },
+          {
+            id: 'ssc_gd_hi', name: 'SSC GD Constable (हिन्दी)', lang: 'hi',
+            subjects: [
+              mkSub('प्रारंभिक गणित', 1, [
+                'संख्या पद्धति एवं पूर्ण संख्याओं की गणना', 'दशमलव और भिन्न तथा संख्याओं के बीच संबंध',
+                'मौलिक अंकगणितीय संक्रियाएँ', 'प्रतिशत', 'अनुपात और समानुपात',
+                'औसत', 'ब्याज', 'लाभ और हानि', 'छूट (बट्टा)',
+                'क्षेत्रमिति', 'समय और दूरी', 'अनुपात और समय', 'समय और कार्य'
+              ], 4),
+              mkSub('सामान्य बुद्धिमत्ता एवं तर्कशक्ति', 2, [
+                'सादृश्यता, समानताएँ एवं भिन्नताएँ', 'स्थानिक दृश्य एवं अभिविन्यास',
+                'दृश्य स्मृति एवं विभेदन', 'अवलोकन एवं संबंध अवधारणाएँ',
+                'अंकगणितीय तर्कशक्ति एवं आकृति वर्गीकरण', 'संख्या श्रृंखला एवं गैर-मौखिक श्रृंखला',
+                'कोडिंग और डिकोडिंग'
+              ], 4),
+              mkSub('सामान्य ज्ञान एवं जागरूकता', 0, [
+                'भारत और उसके पड़ोसी देश', 'खेल', 'इतिहास एवं संस्कृति',
+                'भूगोल', 'आर्थिक परिदृश्य', 'सामान्य राजव्यवस्था एवं भारतीय संविधान', 'वैज्ञानिक अनुसंधान'
+              ], 4),
+              mkSub('सामान्य हिन्दी', 3, [
+                'वर्तनी की सामान्य अशुद्धियाँ तथा शब्दों के शब्द रूप', 'शब्दों के स्त्रीलिंग, बहुवचन एवं वाक्य रूप परिवर्तन',
+                'मुहावरे व उनका अर्थ', 'अशुद्ध वाक्यों के शुद्ध रूप', 'विलोमार्थी एवं समानार्थी शब्द',
+                'अनेक शब्दों के लिए एक शब्द', 'कहावतें व लोकोक्तियों के अर्थ', 'संधि विच्छेद, क्रिया एवं अपठित गद्यांश'
+              ], 4)
+            ]
+          },
+          {
+            id: 'rrb_ntpc_en', name: 'RRB NTPC (English)', lang: 'en',
+            subjects: [
+              mkSub('Mathematics', 1, [
+                'Number System', 'Decimals & Fractions', 'LCM and HCF', 'Ratio and Proportions',
+                'Percentage', 'Mensuration', 'Time and Work', 'Time and Distance',
+                'Simple and Compound Interest', 'Profit and Loss', 'Elementary Algebra',
+                'Geometry and Trigonometry', 'Elementary Statistics'
+              ], 4),
+              mkSub('General Intelligence & Reasoning', 2, [
+                'Analogies', 'Completion of Number and Alphabetical Series', 'Coding and Decoding',
+                'Mathematical Operations', 'Similarities and Differences', 'Relationships',
+                'Analytical Reasoning', 'Syllogism', 'Jumbling & Venn Diagrams',
+                'Puzzle & Data Sufficiency', 'Statement-Conclusion & Statement-Courses of Action',
+                'Decision Making & Maps / Interpretation of Graphs'
+              ], 4),
+              mkSub('General Awareness', 0, [
+                'Current Events of National and International Importance', 'Games and Sports',
+                'Art and Culture of India', 'Indian Literature', 'Monuments and Places of India',
+                'General Science and Life Science (up to 10th CBSE)', 'History of India and Freedom Struggle',
+                'Physical, Social and Economic Geography of India and World', 'Indian Polity and Governance (Constitution & Political System)',
+                'General Scientific and Technological Developments (Space & Nuclear Program)', 'UN and Other Important World Organizations',
+                'Environmental Issues Concerning India and World', 'Basics of Computers and Computer Applications',
+                'Common Abbreviations & Transport Systems in India', 'Indian Economy, Flagship Government Programs, Flora & Fauna of India'
+              ], 4)
+            ]
+          },
+          {
+            id: 'rrb_ntpc_hi', name: 'RRB NTPC (हिन्दी)', lang: 'hi',
+            subjects: [
+              mkSub('गणित', 1, [
+                'संख्या पद्धति', 'दशमलव एवं भिन्न', 'लघुत्तम समापवर्त्य एवं महत्तम समापवर्तक', 'अनुपात एवं समानुपात',
+                'प्रतिशत', 'क्षेत्रमिति', 'समय और कार्य', 'समय और दूरी',
+                'साधारण एवं चक्रवृद्धि ब्याज', 'लाभ और हानि', 'प्रारंभिक बीजगणित',
+                'ज्यामिति और त्रिकोणमिति', 'प्रारंभिक सांख्यिकी'
+              ], 4),
+              mkSub('सामान्य बुद्धिमत्ता एवं तर्कशक्ति', 2, [
+                'सादृश्यता', 'संख्या एवं वर्णमाला श्रृंखला पूर्ण करना', 'कोडिंग और डिकोडिंग',
+                'गणितीय संक्रियाएँ', 'समानताएँ एवं भिन्नताएँ', 'रक्त संबंध',
+                'विश्लेषणात्मक तर्कशक्ति', 'न्याय निगमन', 'जंबलिंग एवं वेन आरेख',
+                'पहेली एवं डेटा पर्याप्तता', 'कथन-निष्कर्ष एवं कार्यवाही',
+                'निर्णय क्षमता एवं मानचित्र / ग्राफ की व्याख्या'
+              ], 4),
+              mkSub('सामान्य जागरूकता', 0, [
+                'राष्ट्रीय एवं अंतर्राष्ट्रीय महत्व की समसामयिक घटनाएँ', 'खेलकूद',
+                'भारत की कला एवं संस्कृति', 'भारतीय साहित्य', 'भारत के स्मारक एवं प्रमुख स्थान',
+                'सामान्य विज्ञान एवं जीव विज्ञान (10वीं कक्षा स्तर तक)', 'भारत का इतिहास एवं स्वतंत्रता संग्राम',
+                'भारत एवं विश्व का भौतिक, सामाजिक एवं आर्थिक भूगोल', 'भारतीय राजव्यवस्था एवं शासन (संविधान एवं राजनीतिक प्रणाली)',
+                'अंतरिक्ष एवं परमाणु कार्यक्रम सहित वैज्ञानिक विकास', 'संयुक्त राष्ट्र एवं अन्य विश्व संगठन',
+                'पर्यावरणीय मुद्दे', 'कंप्यूटर एवं इसके अनुप्रयोगों की मूल बातें',
+                'सामान्य संक्षिप्ताक्षर एवं भारत की परिवहन प्रणाली', 'भारतीय अर्थव्यवस्था, प्रमुख सरकारी योजनाएँ, वनस्पति एवं जीव'
+              ], 4)
+            ]
+          },
+          {
+            id: 'rrb_gd_en', name: 'RRB Group D (Level 1) (English)', lang: 'en',
+            subjects: [
+              mkSub('General Science (10th NCERT)', 0, [
+                'Physics: Motion, Force & Laws of Motion, Gravitation, Work & Energy, Sound',
+                'Physics: Light (Reflection & Refraction), Human Eye, Electricity, Magnetic Effects of Current',
+                'Chemistry: Matter, Atoms & Molecules, Structure of Atom, Chemical Reactions & Equations',
+                'Chemistry: Acids, Bases & Salts, Metals & Non-metals, Carbon & its Compounds, Periodic Classification',
+                'Life Sciences: Cell & Tissues, Diversity in Living Organisms, Life Processes, Control & Coordination',
+                'Life Sciences: Reproduction, Heredity & Evolution, Our Environment & Natural Resources'
+              ], 4),
+              mkSub('Mathematics', 1, [
+                'Number System & BODMAS', 'Decimals & Fractions', 'LCM and HCF', 'Ratio and Proportion',
+                'Percentages', 'Mensuration', 'Time and Work & Time and Distance',
+                'Simple and Compound Interest', 'Profit and Loss', 'Algebra',
+                'Geometry and Trigonometry', 'Elementary Statistics', 'Square Root, Age Calculations, Calendar & Clock, Pipes & Cistern'
+              ], 4),
+              mkSub('General Intelligence & Reasoning', 2, [
+                'Analogies & Alphabetical and Number Series', 'Coding and Decoding', 'Mathematical Operations',
+                'Relationships', 'Syllogism', 'Jumbling', 'Venn Diagram',
+                'Data Interpretation and Sufficiency', 'Conclusions and Decision Making',
+                'Similarities and Differences', 'Analytical Reasoning', 'Classification, Directions & Statement-Arguments'
+              ], 4),
+              mkSub('General Awareness & Current Affairs', 3, [
+                'Science & Technology', 'Sports', 'Culture & Personalities',
+                'Economics & Politics', 'Current Affairs (National & International)'
+              ], 4)
+            ]
+          },
+          {
+            id: 'rrb_gd_hi', name: 'RRB Group D (Level 1) (हिन्दी)', lang: 'hi',
+            subjects: [
+              mkSub('सामान्य विज्ञान (10वीं NCERT)', 0, [
+                'भौतिकी: गति, बल एवं गति के नियम, गुरुत्वाकर्षण, कार्य एवं ऊर्जा, ध्वनि',
+                'भौतिकी: प्रकाश (परावर्तन एवं अपवर्तन), मानव नेत्र, विद्युत, धारा के चुंबकीय प्रभाव',
+                'रसायन: पदार्थ, परमाणु एवं अणु, परमाणु संरचना, रासायनिक अभिक्रियाएँ एवं समीकरण',
+                'रसायन: अम्ल, क्षारक एवं लवण, धातु एवं अधातु, कार्बन एवं उसके यौगिक, तत्वों का आवर्त वर्गीकरण',
+                'जीव विज्ञान: कोशिका एवं ऊतक, जीवों में विविधता, जैव प्रक्रम, नियंत्रण एवं समन्वय',
+                'जीव विज्ञान: जनन, आनुवंशिकता एवं जैव विकास, हमारा पर्यावरण एवं प्राकृतिक संसाधन'
+              ], 4),
+              mkSub('गणित', 1, [
+                'संख्या पद्धति एवं BODMAS', 'दशमलव एवं भिन्न', 'ल.स. एवं म.स.', 'अनुपात एवं समानुपात',
+                'प्रतिशत', 'क्षेत्रमिति', 'समय और कार्य तथा समय और दूरी',
+                'साधारण एवं चक्रवृद्धि ब्याज', 'लाभ और हानि', 'बीजगणित',
+                'ज्यामिति और त्रिकोणमिति', 'प्रारंभिक सांख्यिकी', 'वर्गमूल, आयु गणना, कैलेंडर एवं घड़ी, पाइप एवं टंकी'
+              ], 4),
+              mkSub('सामान्य बुद्धिमत्ता एवं तर्कशक्ति', 2, [
+                'सादृश्यता तथा वर्णमाला एवं संख्या श्रृंखला', 'कोडिंग और डिकोडिंग', 'गणितीय संक्रियाएँ',
+                'रक्त संबंध', 'न्याय निगमन', 'जंबलिंग', 'वेन आरेख',
+                'डेटा व्याख्या एवं पर्याप्तता', 'निष्कर्ष एवं निर्णय क्षमता',
+                'समानताएँ एवं भिन्नताएँ', 'विश्लेषणात्मक तर्कशक्ति', 'वर्गीकरण, दिशाएँ एवं कथन-तर्क'
+              ], 4),
+              mkSub('सामान्य जागरूकता एवं समसामयिकी', 3, [
+                'विज्ञान एवं प्रौद्योगिकी', 'खेलकूद', 'संस्कृति एवं प्रमुख व्यक्तित्व',
+                'अर्थशास्त्र एवं राजनीति', 'समसामयिक घटनाएँ'
+              ], 4)
+            ]
+          },
+          {
+            id: 'ctet_en', name: 'CTET (English)', lang: 'en',
+            subjects: [
+              mkSub('Child Development & Pedagogy', 2, [
+                'Concept of Development & its Relationship with Learning', 'Principles of Development of Children & Influence of Heredity & Environment',
+                'Socialization Processes & Piaget, Kohlberg, Vygotsky Constructs', 'Concepts of Child-Centered and Progressive Education',
+                'Critical Perspective of Construct of Intelligence & Multi-Dimensional Intelligence', 'Language & Thought, Gender as a Social Construct, Individual Differences',
+                'Assessment for Learning & Assessment of Learning (CCE)', 'Inclusive Education & Addressing Learners from Diverse Backgrounds',
+                'Addressing Talented, Creative, Specially Abled Learners', 'How Children Think and Learn, Motivation and Learning, Cognition & Emotions'
+              ], 4),
+              mkSub('Mathematics', 1, [
+                'Geometry, Shapes & Spatial Understanding', 'Solids around Us, Numbers, Addition & Subtraction, Multiplication & Division',
+                'Measurement, Weight, Time, Volume, Data Handling, Patterns & Money',
+                'Pedagogical Issues in Mathematics (Nature of Mathematics, Place in Curriculum, Evaluation, Error Analysis)'
+              ], 4),
+              mkSub('Environmental Studies (EVS)', 0, [
+                'Family and Friends (Relationships, Work & Play, Animals, Plants)', 'Food, Shelter, Water, Travel & Things We Make and Do',
+                'Pedagogical Issues in EVS (Concept & Scope, Integrated EVS, Learning Principles, CCE, Teaching Material)'
+              ], 4),
+              mkSub('Language I & II (Comprehension & Pedagogy)', 3, [
+                'Unseen Prose & Poetry Comprehension', 'Learning and Acquisition & Principles of Language Teaching',
+                'Role of Listening and Speaking & Critical Perspective on Grammar', 'Challenges of Teaching Language in a Diverse Classroom & Language Skills',
+                'Evaluating Language Comprehension & Teaching-Learning Materials (TLM), Remedial Teaching'
+              ], 4)
+            ]
+          },
+          {
+            id: 'ctet_hi', name: 'CTET (हिन्दी)', lang: 'hi',
+            subjects: [
+              mkSub('बाल विकास एवं शिक्षाशास्त्र', 2, [
+                'विकास की अवधारणा एवं अधिगम से इसका संबंध', 'बाल विकास के सिद्धांत तथा आनुवंशिकता एवं पर्यावरण का प्रभाव',
+                'समाजीकरण प्रक्रियाएँ तथा पियाजे, कोहलबर्ग एवं वाइगोत्स्की के सिद्धांत', 'बाल-केंद्रित एवं प्रगतिशील शिक्षा की अवधारणाएँ',
+                'बुद्धि के निर्माण का विवेचनात्मक परिप्रेक्ष्य एवं बहुआयामी बुद्धि', 'भाषा और विचार, सामाजिक निर्माण के रूप में लिंग, वैयक्तिक भिन्नताएँ',
+                'अधिगम का मूल्यांकन एवं सतत व व्यापक मूल्यांकन (CCE)', 'समावेशी शिक्षा एवं विविध पृष्ठभूमि के शिक्षार्थियों की समझ',
+                'प्रतिभाशाली, सृजनशील एवं विशेष आवश्यकता वाले शिक्षार्थियों की पहचान', 'बच्चे कैसे सोचते और सीखते हैं, अभिप्रेरणा एवं संवेग'
+              ], 4),
+              mkSub('गणित', 1, [
+                'ज्यामिति, आकार एवं स्थानिक समझ', 'हमारे चारों ओर ठोस पदार्थ, संख्याएँ, जोड़-घटाव, गुणा-भाग',
+                'मापन, भार, समय, आयतन, आँकड़ों का प्रबंधन, पैटर्न एवं मुद्रा',
+                'गणित के शिक्षाशास्त्रीय मुद्दे (गणित की प्रकृति, पाठ्यक्रम में स्थान, मूल्यांकन, त्रुटि विश्लेषण)'
+              ], 4),
+              mkSub('पर्यावरण अध्ययन (EVS)', 0, [
+                'परिवार और मित्र (संबंध, कार्य एवं खेल, पशु, पौधे)', 'भोजन, आश्रय, जल, यात्रा एवं हम जो बनाते और करते हैं',
+                'पर्यावरण अध्ययन के शिक्षाशास्त्रीय मुद्दे (अवधारणा, एकीकृत EVS, शिक्षण सामग्री, CCE)'
+              ], 4),
+              mkSub('भाषा I एवं II (बोधगम्यता एवं शिक्षाशास्त्र)', 3, [
+                'अपठित गद्यांश एवं पद्यांश बोध', 'अधिगम और अर्जन तथा भाषा शिक्षण के सिद्धांत',
+                'सुनने और बोलने की भूमिका एवं व्याकरण का परिप्रेक्ष्य', 'विविध कक्षा में भाषा शिक्षण की चुनौतियाँ एवं भाषा कौशल',
+                'भाषा बोध का मूल्यांकन, शिक्षण-अधिगम सामग्री एवं उपचारात्मक शिक्षण'
+              ], 4)
+            ]
+          },
+          {
+            id: 'uptet_en', name: 'UPTET (English)', lang: 'en',
+            subjects: [
+              mkSub('Child Development & Pedagogy', 2, [
+                'Meaning, Necessity & Scope of Child Development, Stages of Development', 'Physical, Mental, Emotional & Language Development',
+                'Meaning & Principles of Learning, Laws of Learning (Thorndike, Pavlov, Skinner, Kohler)',
+                'Teaching & Teaching Methods, Micro Teaching & Basic Skills of Teaching',
+                'Inclusive Education, Guidance & Counselling, Psychology of Children with Special Needs', 'Learning & Teaching Processes, Action Research & RTE Act 2009'
+              ], 4),
+              mkSub('Hindi Language', 3, [
+                'Unseen Passage & Hindi Alphabet (Varnamala)', 'Sandhi, Samas, Upsarg & Pratyaya',
+                'Tatsam-Tadbhav, Paryayvachi, Vilom & Anekarthi Shabd', 'Sangya, Sarvanam, Kriya, Visheshan, Avyay & Karak',
+                'Ras, Chhand, Alankar, Muhavare & Lokoktiyan', 'Language Development Pedagogy'
+              ], 4),
+              mkSub('English / Sanskrit / Urdu', 4, [
+                'Unseen Passage & Parts of Speech', 'Tenses, Articles, Punctuation & Word Formation',
+                'Active & Passive Voice, Singular & Plural, Gender', 'Language Pedagogy & Teaching Methods'
+              ], 4),
+              mkSub('Mathematics', 1, [
+                'Numbers, Addition, Subtraction, Multiplication, Division', 'LCM & HCF, Fractions & Decimals',
+                'Unitary Method, Percentage, Profit & Loss, Simple Interest', 'Geometry (Shapes, Angles, Triangle, Circle), Money, Measurement (Time, Weight, Capacity, Length, Temperature)',
+                'Perimeter & Area (Triangle, Rectangle, Square, Quadrilateral), Calendar, Statistics & Data Handling', 'Mathematics Pedagogy'
+              ], 4),
+              mkSub('Environmental Studies (EVS)', 0, [
+                'Family, Food, Health & Hygiene, Shelter', 'Trees & Plants, Animals, Our Environment, Fairs & Festivals',
+                'Local Professionals, Water, Transport & Communication, Sports & Sportsmanship',
+                'India: Rivers, Mountains, Plateaus, Forests, Continents & Oceans', 'Uttar Pradesh: Rivers, Mountains, Flora, Fauna & Geography',
+                'Indian Constitution, Governance System & Environmental Pedagogy'
+              ], 4)
+            ]
+          },
+          {
+            id: 'uptet_hi', name: 'UPTET (हिन्दी)', lang: 'hi',
+            subjects: [
+              mkSub('बाल विकास एवं शिक्षण विधियाँ', 2, [
+                'बाल विकास का अर्थ, आवश्यकता एवं क्षेत्र, विकास की अवस्थाएँ', 'शारीरिक, मानसिक, संवेगात्मक एवं भाषा विकास',
+                'अधिगम का अर्थ एवं सिद्धांत (थॉर्नडाइक, पावलव, स्किनर, कोहलर)',
+                'शिक्षण एवं शिक्षण विधाएँ, सूक्ष्म शिक्षण एवं शिक्षण के आधारभूत कौशल',
+                'समावेशी शिक्षा, निर्देशन एवं परामर्श, विशिष्ट आवश्यकता वाले बालक', 'अधिगम एवं अध्यापन प्रक्रिया, क्रियात्मक अनुसंधान एवं RTE एक्ट 2009'
+              ], 4),
+              mkSub('हिन्दी भाषा', 3, [
+                'अपठित अनुच्छेद एवं हिन्दी वर्णमाला', 'संधि, समास, उपसर्ग एवं प्रत्यय',
+                'तत्सम-तद्भव, पर्यायवाची, विलोम एवं अनेकार्थी शब्द', 'संज्ञा, सर्वनाम, क्रिया, विशेषण, अव्यय एवं कारक',
+                'रस, छंद, अलंकार, मुहावरे एवं लोकोक्तियाँ', 'भाषा विकास का अध्यापन'
+              ], 4),
+              mkSub('द्वितीय भाषा (अंग्रेजी / संस्कृत / उर्दू)', 4, [
+                'अपठित गद्यांश एवं व्याकरण के आधारभूत तत्व', 'शब्द रूप, धातु रूप / काल (Tenses), कारक एवं विभक्ति',
+                'संधि, समास, उपसर्ग / Active-Passive Voice', 'भाषा शिक्षण विधियाँ एवं अध्यापन'
+              ], 4),
+              mkSub('गणित', 1, [
+                'संख्याएँ एवं जोड़, घटाना, गुणा, भाग', 'ल.स. एवं म.स., भिन्न एवं दशमलव',
+                'ऐकिक नियम, प्रतिशत, लाभ-हानि, साधारण ब्याज', 'ज्यामिति (आकृतियाँ, कोण, त्रिभुज, वृत्त), धन, मापन (समय, तौल, धारिता, लंबाई, ताप)',
+                'परिमाप एवं क्षेत्रफल (त्रिभुज, आयत, वर्ग, चतुर्भुज), कैलेंडर, आँकड़े एवं सांख्यिकी', 'गणित अध्यापन संबंधी मुद्दे'
+              ], 4),
+              mkSub('पर्यावरणीय अध्ययन', 0, [
+                'परिवार, भोजन, स्वास्थ्य एवं स्वच्छता, आवास', 'पेड़-पौधे एवं जंतु, हमारा परिवेश, मेला एवं त्योहार',
+                'स्थानीय पेशे से जुड़े व्यक्ति, जल, यातायात एवं संचार, खेल एवं खेल भावना',
+                'भारत: नदियाँ, पर्वत, पठार, वन, यातायात, महाद्वीप एवं महासागर', 'उत्तर प्रदेश: नदियाँ, पर्वत, वन्यजीव एवं भूगोल',
+                'संविधान, शासन व्यवस्था एवं पर्यावरण अध्यापन'
+              ], 4)
+            ]
+          },
+          {
+            id: 'upsssc_pet_en', name: 'UPSSSC PET (English)', lang: 'en',
+            subjects: [
+              mkSub('Indian History & National Movement', 0, [
+                'Indus Valley Civilization, Vedic Culture, Buddhism & Jainism', 'Maurya, Gupta, Harshavardhana, Rajput Era, Sultanate & Mughal Empire',
+                'Maratha, Rise of British Rule & First Freedom Struggle 1857', 'Social & Economic Impact of British Rule',
+                'Early Stages of Freedom Movement, Swadeshi & Civil Disobedience Movement (Mahatma Gandhi)',
+                'Revolutionary Movement & Rise of Extremist Nationalism', 'Legislative Amendments & British India Act 1935, Quit India Movement, Azad Hind Fauj & Netaji'
+              ], 4),
+              mkSub('Geography & Indian Economy', 1, [
+                'Physical Geography of India & World (Rivers, Groundwater, Mountains, Glaciers, Deserts, Forests, Minerals)',
+                'Political Geography of India & World, Climate & Weather, Time Zone, Demographic Change & Migration',
+                'Indian Economy (1947–1991): Planning Commission, Five Year Plans, Mixed Economy, Green Revolution, White Revolution, Nationalization of Banks',
+                'Economic Reforms in 1991 & Economy Thereafter, Post-2014 Economic Reforms (Agriculture, Structural, Labour Reforms, GST)'
+              ], 4),
+              mkSub('Indian Constitution & General Science', 2, [
+                'Indian Constitution: Salient Features, Directive Principles, Fundamental Rights & Duties, Parliamentary System, Federal System',
+                'Judicial Structure (Supreme Court, High Court), District Administration, Local Bodies & Panchayati Raj Institutions',
+                'Elementary Physics, Elementary Chemistry & Elementary Biology'
+              ], 4),
+              mkSub('Elementary Arithmetic, Logic & DI', 3, [
+                'Whole Numbers, Fractions & Decimals, Percentage, Simple Arithmetical Equations',
+                'Squares & Square Roots, Exponents & Powers, Average',
+                'Order & Ranking, Blood Relations, Calendar & Clock, Cause & Effect, Coding-Decoding, Deductive Reasoning',
+                'Graph Interpretation & Analysis (2 Graphs) & Table Interpretation & Analysis (2 Tables)'
+              ], 4),
+              mkSub('Hindi, English, Current Affairs & GK', 4, [
+                'General Hindi (Sandhi, Vilom, Paryayvachi, Vakyansh ke liye ek shabd, Ling, Samshrut Bhinnarthak, Muhavare, Lekhak evam Rachnayein) & 2 Unseen Hindi Passages',
+                'General English (English Grammar & Questions on Unseen Passage)',
+                'Current Affairs (Indian & Global)', 'General Awareness (Neighbours, States/UTs, Parliament, National/International Days, World Organizations, Indian Tourism, Art & Culture, Sports, Books, Awards, Climate Change)'
+              ], 4)
+            ]
+          },
+          {
+            id: 'upsssc_pet_hi', name: 'UPSSSC PET (हिन्दी)', lang: 'hi',
+            subjects: [
+              mkSub('भारतीय इतिहास एवं राष्ट्रीय आंदोलन', 0, [
+                'सिंधु घाटी की सभ्यता, वैदिक संस्कृति, बौद्ध धर्म एवं जैन धर्म', 'मौर्य वंश, गुप्त वंश, हर्षवर्धन, राजपूत काल, सल्तनत काल एवं मुगल साम्राज्य',
+                'मराठा, ब्रिटिश राज का अभ्युदय एवं प्रथम स्वतंत्रता संग्राम 1857', 'ब्रिटिश राज का सामाजिक-आर्थिक प्रभाव',
+                'स्वाधीनता आंदोलन के प्रारंभिक वर्ष, स्वदेशी तथा सविनय अवज्ञा आंदोलन (महात्मा गांधी)',
+                'क्रांतिकारी आंदोलन तथा उग्र राष्ट्रवाद का उदय', 'विधायी संशोधन तथा ब्रिटिश इंडिया एक्ट 1935, भारत छोड़ो आंदोलन, आजाद हिंद फौज तथा नेताजी सुभाष चंद्र बोस'
+              ], 4),
+              mkSub('भूगोल एवं भारतीय अर्थव्यवस्था', 1, [
+                'भारत एवं विश्व का भौतिक भूगोल (नदियाँ, भूजल संसाधन, पर्वत, हिमनद, मरुस्थल, वन, खनिज संसाधन)',
+                'भारत एवं विश्व का राजनीतिक भूगोल, जलवायु तथा मौसम, टाइम जोन, जनसांख्यिकीय परिवर्तन तथा प्रवास',
+                'भारतीय अर्थव्यवस्था (1947–1991): योजना आयोग, पंचवर्षीय योजनाएँ, मिश्रित अर्थव्यवस्था, हरित क्रांति, दुग्ध विकास, बैंकों का राष्ट्रीयकरण',
+                'वर्ष 1991 में आर्थिक सुधार एवं उसके बाद की अर्थव्यवस्था, वर्ष 2014 के पश्चात के आर्थिक सुधार (कृषि, ढांचागत, श्रम सुधार, GST)'
+              ], 4),
+              mkSub('भारतीय संविधान एवं सामान्य विज्ञान', 2, [
+                'भारतीय संविधान की मुख्य विशेषताएँ, राज्य के नीति निदेशक सिद्धांत, मौलिक अधिकार एवं कर्तव्य, संसदीय प्रणाली, संघीय प्रणाली',
+                'न्यायिक ढांचा (सर्वोच्च न्यायालय, उच्च न्यायालय), जिला प्रशासन, स्थानीय निकाय तथा पंचायती राज संस्थाएँ',
+                'प्रारंभिक भौतिक विज्ञान, प्रारंभिक रसायन विज्ञान एवं प्रारंभिक जीव विज्ञान'
+              ], 4),
+              mkSub('प्रारंभिक अंकगणित, तर्कशक्ति एवं ग्राफ/तालिका', 3, [
+                'पूर्ण संख्या, भिन्न तथा दशमलव, प्रतिशतता, साधारण अंकगणितीय समीकरण',
+                'वर्ग एवं वर्गमूल, घातांक एवं घात, औसत',
+                'वृहत एवं लघु, क्रम एवं रैंकिंग, संबंध, कैलेंडर एवं घड़ी, कारण और प्रभाव, कोडिंग-डिकोडिंग, निगमनात्मक तर्क',
+                'ग्राफ की व्याख्या एवं विश्लेषण (02 ग्राफ) तथा तालिका की व्याख्या एवं विश्लेषण (02 तालिकाएँ)'
+              ], 4),
+              mkSub('सामान्य हिन्दी, अंग्रेजी, समसामयिकी एवं जागरूकता', 4, [
+                'सामान्य हिन्दी (संधि, विलोम, पर्यायवाची, वाक्यांश के लिए एक शब्द, लिंग, समश्रुत भिन्नार्थक शब्द, मुहावरे, सामान्य अशुद्धियाँ, लेखक एवं रचनाएँ) एवं 02 अपठित गद्यांश',
+                'सामान्य अंग्रेजी (अंग्रेजी व्याकरण एवं अपठित गद्यांश पर आधारित प्रश्न)',
+                'समसामयिकी (भारतीय एवं वैश्विक)', 'सामान्य जागरूकता (पड़ोसी देश, राज्य/केंद्रशासित प्रदेश, संसद, राष्ट्रीय/अंतर्राष्ट्रीय दिवस, विश्व संगठन, पर्यटन स्थल, कला एवं संस्कृति, खेल, पुस्तकें, पुरस्कार, जलवायु परिवर्तन)'
+              ], 4)
+            ]
+          },
+          {
+            id: 'upp_en', name: 'UP Police Constable (English)', lang: 'en',
+            subjects: [
+              mkSub('General Knowledge', 0, [
+                'General Science, History of India, Indian Constitution', 'Indian Economy & Culture, Indian Agriculture, Commerce & Trade',
+                'Population, Environment & Urbanization, Geography of India & World Geography and Natural Resources',
+                'Education, Culture & Social Practices of Uttar Pradesh', 'Revenue, Police & General Administrative System in Uttar Pradesh',
+                'Human Rights, Internal Security & Terrorism, Relations between India and its Neighbouring Countries',
+                'National & International Current Affairs, Demonetization & its Impact, Cyber Crime, Goods & Services Tax (GST)',
+                'Awards & Honours, Countries/Capitals/Currencies, Important Days, Research & Discovery, Books & Authors, Social Media Communication'
+              ], 4),
+              mkSub('General Hindi', 3, [
+                'Hindi and Other Indian Languages, Fundamental Grammar of Hindi', 'Tatsam-Tadbhav, Paryayvachi, Vilom, Anekarthak, Vakyanshon ke sthan par ek shabd',
+                'Samrupi Bhinnarthak Shabd, Ashuddh Vakyon ko Shuddh Karna', 'Ling, Vachan, Karak, Sarvanam, Visheshan, Kriya, Kaal, Vachya, Avyay',
+                'Upsarg, Pratyaya, Sandhi, Samas, Viram-Chinh', 'Muhavare evam Lokoktiyan, Ras, Chhand, Alankar',
+                'Apathit Bodh, Prasiddh Kavi, Lekhak evam unki Prasiddh Rachnayein, Hindi Bhasha mein Puraskar'
+              ], 4),
+              mkSub('Numerical & Mental Ability', 1, [
+                'Number System, Simplification, Decimals and Fraction', 'Highest Common Factor and Lowest Common Multiple',
+                'Ratio and Proportion, Percentage, Profit and Loss, Discount', 'Simple Interest, Compound Interest, Partnership, Average',
+                'Time and Work, Time and Distance, Use of Tables and Graphs, Mensuration',
+                'Arithmetical Computations & Analytical Functions',
+                'Mental Ability: Logical Diagrams, Symbol-Relationship Interpretation, Perception Test, Word Formation Test, Letter and Number Series, Word and Alphabet Analogy, Common Sense Test, Direction Sense Test, Logical Interpretation of Data, Forcefulness of Argument, Determining Implied Meanings'
+              ], 4),
+              mkSub('Mental Aptitude, IQ & Reasoning', 2, [
+                'Mental Aptitude: Public Interest, Law and Order, Communal Harmony, Crime Control, Rule of Law, Ability of Adaptability, Professional Information (Basic Level), Police System, Contemporary Police Issues & Law and Order, Interest in Profession, Mental Toughness, Sensitivity towards Minorities and Underprivileged, Gender Sensitivity',
+                'IQ: Relationship and Analogy Test, Spotting Out the Dissimilar, Series Completion Test, Coding and Decoding Test, Direction Sense Test, Blood Relation, Problems Based on Alphabet, Time Sequence Test, Venn Diagram and Chart Type Test, Mathematical Ability Test, Arranging in Order',
+                'Reasoning Ability: Analogies, Similarities, Differences, Space Visualization, Problem Solving, Analysis Judgment, Decision-Making, Visual Memory, Discrimination, Observation, Relationship, Concepts, Arithmetical Reasoning, Verbal and Figure Classification, Arithmetical Number Series'
+              ], 4)
+            ]
+          },
+          {
+            id: 'upp_hi', name: 'UP Police Constable (हिन्दी)', lang: 'hi',
+            subjects: [
+              mkSub('सामान्य ज्ञान', 0, [
+                'सामान्य विज्ञान, भारत का इतिहास, भारतीय संविधान', 'भारतीय अर्थव्यवस्था एवं संस्कृति, भारतीय कृषि, वाणिज्य एवं व्यापार',
+                'जनसंख्या, पर्यावरण एवं नगरीकरण, भारत का भूगोल तथा विश्व भूगोल और प्राकृतिक संसाधन',
+                'उत्तर प्रदेश की शिक्षा, संस्कृति और सामाजिक प्रथाओं के संबंध में विशिष्ट जानकारी', 'उत्तर प्रदेश में राजस्व, पुलिस व सामान्य प्रशासनिक व्यवस्था',
+                'मानवाधिकार, आंतरिक सुरक्षा तथा आतंकवाद, भारत और उसके पड़ोसी देशों के बीच संबंध',
+                'राष्ट्रीय तथा अंतर्राष्ट्रीय महत्व के समसामयिक विषय, विमुद्रीकरण और उसका प्रभाव, साइबर क्राइम, वस्तु एवं सेवा कर (GST)',
+                'पुरस्कार और सम्मान, देश/राजधानी/मुद्राएँ, महत्वपूर्ण दिवस, अनुसंधान एवं खोज, पुस्तक और उनके लेखक, सोशल मीडिया कम्युनिकेशन'
+              ], 4),
+              mkSub('सामान्य हिन्दी', 3, [
+                'हिन्दी और अन्य भारतीय भाषाएँ, हिन्दी व्याकरण का मौलिक ज्ञान', 'तत्सम-तद्भव, पर्यायवाची, विलोम, अनेकार्थक, वाक्यांशों के स्थान पर एक शब्द',
+                'समरूपी भिन्नार्थक शब्द, अशुद्ध वाक्यों को शुद्ध करना', 'लिंग, वचन, कारक, सर्वनाम, विशेषण, क्रिया, काल, वाच्य, अव्यय',
+                'उपसर्ग, प्रत्यय, संधि, समास, विराम-चिह्न', 'मुहावरे एवं लोकोक्तियाँ, रस, छंद, अलंकार',
+                'अपठित बोध, प्रसिद्ध कवि, लेखक एवं उनकी प्रसिद्ध रचनाएँ, हिन्दी भाषा में पुरस्कार'
+              ], 4),
+              mkSub('संख्यात्मक एवं मानसिक योग्यता', 1, [
+                'संख्या पद्धति, सरलीकरण, दशमलव और भिन्न', 'महत्तम समापवर्तक और लघुत्तम समापवर्तक',
+                'अनुपात और समानुपात, प्रतिशतता, लाभ और हानि, छूट', 'साधारण ब्याज, चक्रवृद्धि ब्याज, भागीदारी, औसत',
+                'समय और कार्य, समय और दूरी, सारणी और ग्राफ का प्रयोग, मेंसुरेशन',
+                'अंकगणितीय संगणना व अन्य विश्लेषणात्मक कार्य',
+                'मानसिक योग्यता: तार्किक आरेख, संकेत-संबंध विश्लेषण, प्रत्यक्ष ज्ञान बोध, शब्द रचना परीक्षण, अक्षर और संख्या श्रृंखला, शब्द और वर्णमाला में आंशिक समरूपता, व्यावहारिक ज्ञान परीक्षण, दिशा ज्ञान परीक्षण, आँकड़ों का तार्किक विश्लेषण, प्रभावी तर्क, अंतर्निहित भावों का विनिश्चय करना'
+              ], 4),
+              mkSub('मानसिक अभिरुचि, बुद्धिलब्धि एवं तार्किक क्षमता', 2, [
+                'मानसिक अभिरुचि: जनहित, कानून एवं शांति व्यवस्था, सांप्रदायिक सद्भाव, अपराध नियंत्रण, विधि का शासन, अनुकूलन की क्षमता, व्यावसायिक सूचना (बेसिक स्तर की), पुलिस प्रणाली, समकालीन पुलिस मुद्दे एवं कानून व्यवस्था, व्यवसाय के प्रति रुचि, मानसिक दृढ़ता, अल्पसंख्यकों एवं अल्प अधिकार वालों के प्रति संवेदनशीलता, लैंगिक संवेदनशीलता',
+                'बुद्धिलब्धि: संबंध व आंशिक समानता परीक्षण, असमान को चिह्नित करना, श्रृंखला पूरी करने का परीक्षण, संकेत लिपि और सांकेतिक लिपि को समझना, दिशा ज्ञान परीक्षण, रक्त संबंध, वर्णमाला पर आधारित प्रश्न, समय-क्रम परीक्षण, वेन आरेख और चार्ट सदृश परीक्षण, गणितीय योग्यता परीक्षण, क्रम में व्यवस्थित करना',
+                'तार्किक क्षमता: समरूपता, समानता, भिन्नता, खाली स्थान भरना, समस्या को सुलझाना, विश्लेषण निर्णय, निर्णायक क्षमता, दृश्य स्मृति, विभेदन क्षमता, पर्यवेक्षण, संबंध, अवधारणा, अंकगणितीय तर्क, शब्द और आकृति वर्गीकरण, अंकगणितीय संख्या श्रृंखला'
+              ], 4)
+            ]
+          }
+        ];
+
+        return raw.map(function (e) {
+          return {
+            id: e.id,
+            name: e.name,
+            lang: e.lang,
+            columns: defaultCols.slice(),
+            subjects: e.subjects
+          };
+        });
+      }
+
+      var state = {
+        quote: 'Tapasya',
+        activeExamId: 'neet_en',
+        selectedSubjectId: 'all',
+        searchQuery: '',
+        statusFilter: 'all',
+        editMode: false,
+        examLangFilter: 'all',
+        exams: buildDefaultExams()
+      };
+
+      var modalCtx = {
+        selectedColorIdx: 0,
+        renameTarget: null,
+        confirmCallback: null,
+        lastPngDataUrl: '',
+        lastPngBlob: null,
+        lastPngFilename: 'syllabus-tracker.png'
+      };
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.exams) && parsed.exams.length > 0) {
+              state = parsed;
+              state.exams.forEach(function (ex) {
+                if (Array.isArray(ex.columns) && ex.columns[0] === 'Chapter Completed') {
+                  ex.columns[0] = 'Completed';
+                }
+              });
+            }
+          }
+        } catch (e) {}
+      }
+
+      function checkLock() {
+        var unlocked = false;
+        try {
+          unlocked = localStorage.getItem(LOCK_KEY) === 'true';
+        } catch (e) {}
+        var lockEl = document.getElementById('lock-screen');
+        if (!unlocked) {
+          lockEl.classList.add('active');
+        } else {
+          lockEl.classList.remove('active');
+        }
+      }
+
+      function getActiveExam() {
+        var found = state.exams.find(function (e) { return e.id === state.activeExamId; });
+        if (!found) {
+          found = state.exams[0];
+          state.activeExamId = found.id;
+        }
+        return found;
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(function () {
+          el.classList.remove('show');
+        }, 2400);
+      }
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderAll() {
+        var exam = getActiveExam();
+        document.getElementById('header-quote').textContent = state.quote || 'Tapasya';
+        document.getElementById('menu-active-exam').textContent = exam.name;
+        document.getElementById('edit-banner').style.display = state.editMode ? 'flex' : 'none';
+        document.getElementById('menu-edit-label').textContent = state.editMode
+          ? 'Exit Edit, Reorder & Delete'
+          : 'Edit, Reorder & Delete Mode';
+
+        if (state.selectedSubjectId !== 'all') {
+          var exists = exam.subjects.some(function (s) { return s.id === state.selectedSubjectId; });
+          if (!exists) state.selectedSubjectId = 'all';
+        }
+
+        // Render Subject Pills
+        var totalAll = 0;
+        var doneAll = 0;
+        exam.subjects.forEach(function (s) {
+          totalAll += s.chapters.length;
+          s.chapters.forEach(function (c) {
+            if (c.checks && c.checks[0]) doneAll++;
+          });
+        });
+
+        var tabsHtml = '<button type="button" class="sub-pill ' + (state.selectedSubjectId === 'all' ? 'active' : '') + '" onclick="window.app.selectSubject(\'all\')">All Subjects (' + totalAll + ')</button>';
+        exam.subjects.forEach(function (s) {
+          var col = COLORS[s.colorIdx % COLORS.length];
+          var isAct = state.selectedSubjectId === s.id;
+          tabsHtml += '<button type="button" class="sub-pill ' + (isAct ? 'active' : '') + '" onclick="window.app.selectSubject(\'' + s.id + '\')">' +
+            '<span class="sub-dot" style="background:' + col.hex + ';"></span>' +
+            '<span>' + esc(s.name) + ' (' + s.chapters.length + ')</span>' +
+          '</button>';
+        });
+        document.getElementById('subject-tabs').innerHTML = tabsHtml;
+
+        // Render Progress Card
+        var pLabel = exam.name + ' • OVERALL SYLLABUS';
+        var pDone = doneAll;
+        var pTotal = totalAll;
+        if (state.selectedSubjectId !== 'all') {
+          var selSub = exam.subjects.find(function (s) { return s.id === state.selectedSubjectId; });
+          if (selSub) {
+            pLabel = selSub.name + ' PROGRESS';
+            pTotal = selSub.chapters.length;
+            pDone = selSub.chapters.filter(function (c) { return c.checks && c.checks[0]; }).length;
+          }
+        }
+        var pct = pTotal > 0 ? Math.round((pDone / pTotal) * 100) : 0;
+        document.getElementById('progress-label').textContent = pLabel;
+        document.getElementById('progress-count').textContent = pDone + ' / ' + pTotal + ' Chapters (' + pct + '%)';
+        document.getElementById('progress-fill').style.width = pct + '%';
+
+        // Render Subject Cards & Chapters
+        var visibleSubjects = state.selectedSubjectId === 'all'
+          ? exam.subjects
+          : exam.subjects.filter(function (s) { return s.id === state.selectedSubjectId; });
+
+        var q = (state.searchQuery || '').trim().toLowerCase();
+        var fStatus = state.statusFilter;
+        var containerHtml = '';
+
+        if (visibleSubjects.length === 0) {
+          containerHtml = '<div class="card" style="text-align:center; padding:32px 16px; color:var(--text-muted);">' +
+            '<p style="margin:0 0 12px; font-weight:700;">No subjects yet in ' + esc(exam.name) + '</p>' +
+            '<button type="button" class="btn-primary" onclick="window.app.openAddSubjectModal()">+ Add New Subject</button>' +
+          '</div>';
+        } else {
+          visibleSubjects.forEach(function (sub) {
+            var realSubIdx = exam.subjects.findIndex(function (x) { return x.id === sub.id; });
+            var col = COLORS[sub.colorIdx % COLORS.length];
+            var subDone = sub.chapters.filter(function (c) { return c.checks && c.checks[0]; }).length;
+            var subTotal = sub.chapters.length;
+            var subPct = subTotal > 0 ? Math.round((subDone / subTotal) * 100) : 0;
+
+            var filteredChaps = sub.chapters.filter(function (ch) {
+              var matchQ = !q || ch.name.toLowerCase().indexOf(q) !== -1;
+              var isDone = !!(ch.checks && ch.checks[0]);
+              var matchS = fStatus === 'all' || (fStatus === 'completed' && isDone) || (fStatus === 'pending' && !isDone);
+              return matchQ && matchS;
+            });
+
+            containerHtml += '<section class="card">';
+            containerHtml += '<div class="subject-header">';
+            containerHtml += '<div class="subject-title-wrap">';
+            containerHtml += '<span class="subject-badge" style="background:' + col.soft + '; color:' + col.text + ';">' + esc(sub.name) + '</span>';
+            containerHtml += '<span class="subject-stat">' + subDone + ' of ' + subTotal + ' Completed (' + subPct + '%)</span>';
+            containerHtml += '</div>';
+
+            if (state.editMode) {
+              containerHtml += '<div class="subject-edit-bar">';
+              containerHtml += '<button type="button" class="icon-btn" ' + (realSubIdx === 0 ? 'disabled' : '') + ' onclick="window.app.moveSubject(\'' + sub.id + '\', -1)">↑</button>';
+              containerHtml += '<button type="button" class="icon-btn" ' + (realSubIdx === exam.subjects.length - 1 ? 'disabled' : '') + ' onclick="window.app.moveSubject(\'' + sub.id + '\', 1)">↓</button>';
+              containerHtml += '<button type="button" class="icon-btn" onclick="window.app.openRenameModal(\'subject\', \'' + sub.id + '\')">✎ Rename</button>';
+              containerHtml += '<button type="button" class="icon-btn danger" onclick="window.app.confirmDeleteSubject(\'' + sub.id + '\')">🗑 Delete</button>';
+              containerHtml += '</div>';
+            }
+            containerHtml += '</div>';
+
+            if (filteredChaps.length === 0) {
+              containerHtml += '<p style="text-align:center; color:var(--text-muted); font-size:13.5px; margin:18px 0 6px;">No matching chapters found.</p>';
+            } else {
+              containerHtml += '<div class="table-wrap"><table><thead><tr>';
+              containerHtml += '<th>SR.</th><th>CHAPTER NAME</th>';
+              if (!state.editMode) {
+                exam.columns.forEach(function (colName, cIdx) {
+                  containerHtml += '<th class="' + (cIdx === 0 ? 'col-first' : 'col-task') + '">' + esc(colName) + '</th>';
+                });
+              }
+              containerHtml += '</tr></thead><tbody>';
+
+              filteredChaps.forEach(function (ch) {
+                var realChIdx = sub.chapters.findIndex(function (x) { return x.id === ch.id; });
+                containerHtml += '<tr>';
+                containerHtml += '<td class="sr-cell">' + (realChIdx + 1) + '</td>';
+                containerHtml += '<td class="name-cell"><div>' + esc(ch.name) + '</div>';
+                if (state.editMode) {
+                  containerHtml += '<div class="chap-edit-actions">';
+                  containerHtml += '<button type="button" class="icon-btn" ' + (realChIdx === 0 ? 'disabled' : '') + ' onclick="window.app.moveChapter(\'' + sub.id + '\', \'' + ch.id + '\', -1)">↑</button>';
+                  containerHtml += '<button type="button" class="icon-btn" ' + (realChIdx === sub.chapters.length - 1 ? 'disabled' : '') + ' onclick="window.app.moveChapter(\'' + sub.id + '\', \'' + ch.id + '\', 1)">↓</button>';
+                  containerHtml += '<button type="button" class="icon-btn" onclick="window.app.openRenameModal(\'chapter\', \'' + sub.id + '\', \'' + ch.id + '\')">✎ Rename</button>';
+                  containerHtml += '<button type="button" class="icon-btn danger" onclick="window.app.confirmDeleteChapter(\'' + sub.id + '\', \'' + ch.id + '\')">🗑 Delete</button>';
+                  containerHtml += '</div>';
+                }
+                containerHtml += '</td>';
+
+                if (!state.editMode) {
+                  exam.columns.forEach(function (_, cIdx) {
+                    var isChecked = !!(ch.checks && ch.checks[cIdx]);
+                    containerHtml += '<td class="check-cell ' + (cIdx === 0 ? 'first-col' : '') + '">' +
+                      '<button type="button" class="chk-box ' + (isChecked ? 'checked' : '') + '" onclick="window.app.toggleCheck(\'' + sub.id + '\', \'' + ch.id + '\', ' + cIdx + ')">✓</button>' +
+                    '</td>';
+                  });
+                }
+                containerHtml += '</tr>';
+              });
+
+              containerHtml += '</tbody></table></div>';
+            }
+            containerHtml += '</section>';
+          });
+        }
+        document.getElementById('subjects-container').innerHTML = containerHtml;
+      }
+
+      function renderExamsModalList() {
+        var exam = getActiveExam();
+        var list = state.exams.filter(function (e) {
+          if (state.examLangFilter === 'all') return true;
+          return (e.lang || 'en') === state.examLangFilter;
+        });
+
+        var html = '';
+        list.forEach(function (e) {
+          var tot = 0, dn = 0;
+          e.subjects.forEach(function (s) {
+            tot += s.chapters.length;
+            s.chapters.forEach(function (c) { if (c.checks && c.checks[0]) dn++; });
+          });
+          var pct = tot > 0 ? Math.round((dn / tot) * 100) : 0;
+          var isAct = e.id === exam.id;
+
+          html += '<div class="list-row ' + (isAct ? 'active-exam' : '') + '">';
+          html += '<div style="min-width:0; flex:1;">';
+          html += '<div style="font-weight:800; font-size:14px; color:var(--text);">' + esc(e.name) + '</div>';
+          html += '<div style="font-size:12px; color:var(--text-muted);">' + e.subjects.length + ' Subjects • ' + dn + '/' + tot + ' Chapters (' + pct + '%)</div>';
+          html += '</div>';
+          html += '<div class="row-actions">';
+          if (isAct) {
+            html += '<span style="background:var(--green); color:#fff; font-size:12px; font-weight:700; padding:6px 12px; border-radius:999px;">Active</span>';
+          } else {
+            html += '<button type="button" class="btn-secondary" style="padding:6px 12px; font-size:12.5px; border-radius:999px;" onclick="window.app.switchExam(\'' + e.id + '\')">Switch</button>';
+          }
+          if (state.exams.length > 1) {
+            html += '<button type="button" class="icon-btn danger" onclick="window.app.confirmDeleteExam(\'' + e.id + '\')">🗑</button>';
+          }
+          html += '</div></div>';
+        });
+        document.getElementById('exams-list').innerHTML = html;
+
+        var pills = document.querySelectorAll('#exam-lang-filters .f-pill');
+        pills.forEach(function (p, idx) {
+          var key = idx === 0 ? 'all' : (idx === 1 ? 'en' : 'hi');
+          p.classList.toggle('active', state.examLangFilter === key);
+        });
+      }
+
+      function renderColumnsModalList() {
+        var exam = getActiveExam();
+        var html = '';
+        exam.columns.forEach(function (colName, idx) {
+          html += '<div class="list-row">';
+          html += '<div style="font-weight:700; font-size:14px; min-width:0; flex:1; word-break:break-word;">' + esc(colName) + '</div>';
+          html += '<div class="row-actions">';
+          html += '<button type="button" class="icon-btn" ' + (idx === 0 ? 'disabled' : '') + ' onclick="window.app.moveColumn(' + idx + ', -1)">↑</button>';
+          html += '<button type="button" class="icon-btn" ' + (idx === exam.columns.length - 1 ? 'disabled' : '') + ' onclick="window.app.moveColumn(' + idx + ', 1)">↓</button>';
+          html += '<button type="button" class="icon-btn" onclick="window.app.openRenameModal(\'column\', ' + idx + ')">✎</button>';
+          if (exam.columns.length > 1) {
+            html += '<button type="button" class="icon-btn danger" onclick="window.app.deleteColumn(' + idx + ')">🗑</button>';
+          }
+          html += '</div></div>';
+        });
+        document.getElementById('columns-list').innerHTML = html;
+      }
+
+      function generatePrintableSheetPNG() {
+        var exam = getActiveExam();
+        var subjectsToPrint = state.selectedSubjectId === 'all'
+          ? exam.subjects
+          : exam.subjects.filter(function (s) { return s.id === state.selectedSubjectId; });
+
+        var totalChapters = 0;
+        subjectsToPrint.forEach(function (s) { totalChapters += s.chapters.length; });
+
+        var cols = exam.columns;
+        var width = 1080;
+        var padX = 54;
+        var headerH = 165;
+        var rowH = 44;
+        var subHeaderH = 92;
+        var bottomPad = 60;
+
+        var totalH = headerH + bottomPad;
+        subjectsToPrint.forEach(function (s) {
+          totalH += subHeaderH + Math.max(1, s.chapters.length) * rowH + 28;
+        });
+
+        var canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = Math.max(520, totalH);
+        var ctx = canvas.getContext('2d');
+
+        // Pure white paper background
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Title
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        var titleStr = exam.name.toUpperCase() + ' — SYLLABUS TRACKER';
+        if (state.selectedSubjectId !== 'all' && subjectsToPrint[0]) {
+          titleStr = exam.name.toUpperCase() + ' (' + subjectsToPrint[0].name.toUpperCase() + ')';
+        }
+        ctx.fillText(titleStr, padX, 74);
+
+        // Handwritten Completed: ________________________ / Total
+        ctx.fillStyle = '#334155';
+        ctx.font = '600 24px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+        ctx.fillText('Completed: ________________________ / ' + totalChapters, padX, 118);
+
+        // Divider rule
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(padX, 142);
+        ctx.lineTo(width - padX, 142);
+        ctx.stroke();
+
+        var curY = headerH;
+        var tableW = width - padX * 2;
+        var srW = 76;
+        var taskColW = cols.length <= 4 ? 118 : Math.max(85, Math.floor(470 / cols.length));
+        var tasksTotalW = taskColW * cols.length;
+        var chapW = tableW - srW - tasksTotalW;
+
+        subjectsToPrint.forEach(function (sub) {
+          // Outer subject box header
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 2;
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillRect(padX, curY, tableW, 48);
+          ctx.strokeRect(padX, curY, tableW, 48);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 23px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillText(sub.name.toUpperCase(), padX + 18, curY + 32);
+          curY += 48;
+
+          // Column header row
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(padX, curY, tableW, 44);
+          ctx.strokeRect(padX, curY, tableW, 44);
+
+          ctx.fillStyle = '#475569';
+          ctx.font = 'bold 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+          ctx.fillText('S.NO.', padX + 16, curY + 28);
+          ctx.fillText('CHAPTER NAME', padX + srW + 14, curY + 28);
+
+          // Vertical dividers in header
+          ctx.beginPath();
+          ctx.moveTo(padX + srW, curY);
+          ctx.lineTo(padX + srW, curY + 44);
+          ctx.stroke();
+
+          cols.forEach(function (cName, cIdx) {
+            var cx = padX + srW + chapW + cIdx * taskColW;
+            ctx.beginPath();
+            ctx.moveTo(cx, curY);
+            ctx.lineTo(cx, curY + 44);
+            ctx.stroke();
+
+            var label = cName.toUpperCase();
+            if (label.length > 12) label = label.slice(0, 11) + '.';
+            ctx.textAlign = 'center';
+            ctx.fillText(label, cx + taskColW / 2, curY + 28);
+            ctx.textAlign = 'left';
+          });
+          curY += 44;
+
+          // Chapter rows
+          sub.chapters.forEach(function (ch, rIdx) {
+            ctx.fillStyle = rIdx % 2 === 1 ? '#fcfdfe' : '#ffffff';
+            ctx.fillRect(padX, curY, tableW, rowH);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(padX, curY, tableW, rowH);
+
+            ctx.fillStyle = '#334155';
+            ctx.font = '600 19px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(String(rIdx + 1), padX + srW / 2, curY + 29);
+            ctx.textAlign = 'left';
+
+            ctx.beginPath();
+            ctx.moveTo(padX + srW, curY);
+            ctx.lineTo(padX + srW, curY + rowH);
+            ctx.stroke();
+
+            // Truncate chapter text cleanly if needed
+            var chTitle = ch.name;
+            ctx.fillStyle = '#0f172a';
+            while (ctx.measureText(chTitle).width > chapW - 28 && chTitle.length > 6) {
+              chTitle = chTitle.slice(0, -4) + '...';
+            }
+            ctx.fillText(chTitle, padX + srW + 14, curY + 29);
+
+            // Empty square boxes (☐)
+            cols.forEach(function (_, cIdx) {
+              var cx = padX + srW + chapW + cIdx * taskColW;
+              ctx.beginPath();
+              ctx.moveTo(cx, curY);
+              ctx.lineTo(cx, curY + rowH);
+              ctx.stroke();
+
+              var boxSize = 22;
+              var bx = cx + (taskColW - boxSize) / 2;
+              var by = curY + (rowH - boxSize) / 2;
+              ctx.strokeStyle = '#334155';
+              ctx.lineWidth = 2;
+              ctx.strokeRect(bx, by, boxSize, boxSize);
+              ctx.strokeStyle = '#cbd5e1';
+              ctx.lineWidth = 1.5;
+            });
+
+            curY += rowH;
+          });
+
+          curY += 28;
+        });
+
+        var dataUrl = canvas.toDataURL('image/png');
+        modalCtx.lastPngDataUrl = dataUrl;
+        modalCtx.lastPngFilename = exam.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-tracker.png';
+
+        // Synchronous Blob conversion for immediate Share/Download
+        try {
+          var byteStr = atob(dataUrl.split(',')[1]);
+          var ab = new ArrayBuffer(byteStr.length);
+          var ia = new Uint8Array(ab);
+          for (var i = 0; i < byteStr.length; i++) ia[i] = byteStr.charCodeAt(i);
+          modalCtx.lastPngBlob = new Blob([ab], { type: 'image/png' });
+        } catch (e) {
+          modalCtx.lastPngBlob = null;
+        }
+        return dataUrl;
+      }
+
+      window.app = {
+        unlockApp: function () {
+          var val = (document.getElementById('lock-pwd-input').value || '').trim();
+          var err = document.getElementById('lock-err');
+          if (val === SECRET_PWD) {
+            try { localStorage.setItem(LOCK_KEY, 'true'); } catch (e) {}
+            document.getElementById('lock-screen').classList.remove('active');
+            err.textContent = '';
+            showToast('✓ App unlocked permanently');
+          } else {
+            err.textContent = 'Incorrect password. Please try again.';
+          }
+        },
+        toggleMenu: function () {
+          var m = document.getElementById('dots-menu');
+          var b = document.getElementById('menu-backdrop');
+          var open = !m.classList.contains('open');
+          m.classList.toggle('open', open);
+          b.classList.toggle('open', open);
+        },
+        closeMenu: function () {
+          document.getElementById('dots-menu').classList.remove('open');
+          document.getElementById('menu-backdrop').classList.remove('open');
+        },
+        closeModal: function (id) {
+          document.getElementById(id).classList.remove('open');
+        },
+        selectSubject: function (id) {
+          state.selectedSubjectId = id;
+          saveState();
+          renderAll();
+        },
+        onFilterChange: function () {
+          state.searchQuery = document.getElementById('search-input').value;
+          state.statusFilter = document.getElementById('status-filter').value;
+          renderAll();
+        },
+        toggleCheck: function (subId, chId, colIdx) {
+          var exam = getActiveExam();
+          var sub = exam.subjects.find(function (s) { return s.id === subId; });
+          if (!sub) return;
+          var ch = sub.chapters.find(function (c) { return c.id === chId; });
+          if (!ch) return;
+          if (!Array.isArray(ch.checks)) ch.checks = new Array(exam.columns.length).fill(false);
+          ch.checks[colIdx] = !ch.checks[colIdx];
+          saveState();
+          renderAll();
+        },
+        toggleEditMode: function () {
+          this.closeMenu();
+          state.editMode = !state.editMode;
+          renderAll();
+        },
+        moveSubject: function (subId, dir) {
+          var exam = getActiveExam();
+          var idx = exam.subjects.findIndex(function (s) { return s.id === subId; });
+          var newIdx = idx + dir;
+          if (idx < 0 || newIdx < 0 || newIdx >= exam.subjects.length) return;
+          var tmp = exam.subjects[idx];
+          exam.subjects[idx] = exam.subjects[newIdx];
+          exam.subjects[newIdx] = tmp;
+          saveState();
+          renderAll();
+        },
+        moveChapter: function (subId, chId, dir) {
+          var exam = getActiveExam();
+          var sub = exam.subjects.find(function (s) { return s.id === subId; });
+          if (!sub) return;
+          var idx = sub.chapters.findIndex(function (c) { return c.id === chId; });
+          var newIdx = idx + dir;
+          if (idx < 0 || newIdx < 0 || newIdx >= sub.chapters.length) return;
+          var tmp = sub.chapters[idx];
+          sub.chapters[idx] = sub.chapters[newIdx];
+          sub.chapters[newIdx] = tmp;
+          saveState();
+          renderAll();
+        },
+        openExamsModal: function () {
+          this.closeMenu();
+          renderExamsModalList();
+          document.getElementById('modal-exams').classList.add('open');
+        },
+        setExamLangFilter: function (lang) {
+          state.examLangFilter = lang;
+          renderExamsModalList();
+        },
+        switchExam: function (examId) {
+          state.activeExamId = examId;
+          state.selectedSubjectId = 'all';
+          state.searchQuery = '';
+          document.getElementById('search-input').value = '';
+          saveState();
+          renderAll();
+          this.closeModal('modal-exams');
+          showToast('✓ Switched to ' + getActiveExam().name);
+        },
+        addExam: function () {
+          var name = (document.getElementById('new-exam-name').value || '').trim();
+          if (!name) { showToast('Enter an exam name'); return; }
+          var tpl = document.getElementById('new-exam-template').value;
+          var cols = ['Completed', 'PYQs Done', 'Module', 'Revision'];
+          var subs = tpl === 'pcmb' ? [
+            mkSub('Physics', 2, ['Chapter 1'], 4),
+            mkSub('Chemistry', 1, ['Chapter 1'], 4),
+            mkSub('Biology', 0, ['Chapter 1'], 4),
+            mkSub('Mathematics', 3, ['Chapter 1'], 4)
+          ] : [];
+          var newEx = {
+            id: 'ex_' + Math.random().toString(36).slice(2, 9),
+            name: name,
+            lang: 'en',
+            columns: cols,
+            subjects: subs
+          };
+          state.exams.unshift(newEx);
+          state.activeExamId = newEx.id;
+          state.selectedSubjectId = 'all';
+          document.getElementById('new-exam-name').value = '';
+          saveState();
+          renderAll();
+          this.closeModal('modal-exams');
+          showToast('✓ Added & switched to ' + name);
+        },
+        confirmDeleteExam: function (examId) {
+          if (state.exams.length <= 1) return;
+          var target = state.exams.find(function (e) { return e.id === examId; });
+          if (!target) return;
+          document.getElementById('confirm-title').textContent = 'Delete Exam?';
+          document.getElementById('confirm-msg').textContent = 'Delete "' + target.name + '" and all its subjects & progress?';
+          modalCtx.confirmCallback = function () {
+            state.exams = state.exams.filter(function (e) { return e.id !== examId; });
+            if (state.activeExamId === examId) {
+              state.activeExamId = state.exams[0].id;
+              state.selectedSubjectId = 'all';
+            }
+            saveState();
+            renderAll();
+            renderExamsModalList();
+            showToast('✓ Exam deleted');
+          };
+          document.getElementById('modal-confirm').classList.add('open');
+        },
+        openColumnsModal: function () {
+          this.closeMenu();
+          renderColumnsModalList();
+          document.getElementById('modal-columns').classList.add('open');
+        },
+        moveColumn: function (idx, dir) {
+          var exam = getActiveExam();
+          var newIdx = idx + dir;
+          if (idx < 0 || newIdx < 0 || newIdx >= exam.columns.length) return;
+          var tmp = exam.columns[idx];
+          exam.columns[idx] = exam.columns[newIdx];
+          exam.columns[newIdx] = tmp;
+          exam.subjects.forEach(function (s) {
+            s.chapters.forEach(function (c) {
+              if (!Array.isArray(c.checks)) c.checks = new Array(exam.columns.length).fill(false);
+              var t = c.checks[idx];
+              c.checks[idx] = c.checks[newIdx];
+              c.checks[newIdx] = t;
+            });
+          });
+          saveState();
+          renderColumnsModalList();
+          renderAll();
+        },
+        addColumn: function () {
+          var inp = document.getElementById('new-col-name');
+          var name = (inp.value || '').trim();
+          if (!name) { showToast('Enter column name'); return; }
+          var exam = getActiveExam();
+          exam.columns.push(name);
+          exam.subjects.forEach(function (s) {
+            s.chapters.forEach(function (c) {
+              if (!Array.isArray(c.checks)) c.checks = [];
+              c.checks.push(false);
+            });
+          });
+          inp.value = '';
+          saveState();
+          renderColumnsModalList();
+          renderAll();
+          showToast('✓ Added column "' + name + '"');
+        },
+        deleteColumn: function (idx) {
+          var exam = getActiveExam();
+          if (exam.columns.length <= 1) return;
+          exam.columns.splice(idx, 1);
+          exam.subjects.forEach(function (s) {
+            s.chapters.forEach(function (c) {
+              if (Array.isArray(c.checks)) c.checks.splice(idx, 1);
+            });
+          });
+          saveState();
+          renderColumnsModalList();
+          renderAll();
+          showToast('✓ Column removed');
+        },
+        openAddSubjectModal: function () {
+          this.closeMenu();
+          document.getElementById('new-subject-name').value = '';
+          modalCtx.selectedColorIdx = 0;
+          var swHtml = '';
+          COLORS.forEach(function (c, i) {
+            swHtml += '<button type="button" class="swatch ' + (i === 0 ? 'selected' : '') + '" style="background:' + c.hex + ';" onclick="window.app.pickSwatch(' + i + ')"></button>';
+          });
+          document.getElementById('swatch-picker').innerHTML = swHtml;
+          document.getElementById('modal-add-subject').classList.add('open');
+        },
+        pickSwatch: function (idx) {
+          modalCtx.selectedColorIdx = idx;
+          var els = document.querySelectorAll('#swatch-picker .swatch');
+          els.forEach(function (el, i) { el.classList.toggle('selected', i === idx); });
+        },
+        createSubject: function () {
+          var name = (document.getElementById('new-subject-name').value || '').trim();
+          if (!name) { showToast('Please enter a subject name'); return; }
+          var exam = getActiveExam();
+          var newSub = mkSub(name, modalCtx.selectedColorIdx, [], exam.columns.length);
+          exam.subjects.push(newSub);
+          state.selectedSubjectId = newSub.id;
+          saveState();
+          renderAll();
+          this.closeModal('modal-add-subject');
+          showToast('✓ Subject "' + name + '" created');
+        },
+        openAddChapterModal: function () {
+          this.closeMenu();
+          var exam = getActiveExam();
+          if (exam.subjects.length === 0) {
+            showToast('Create a subject first');
+            this.openAddSubjectModal();
+            return;
+          }
+          var sel = document.getElementById('add-chap-subject');
+          var opts = '';
+          exam.subjects.forEach(function (s) {
+            var isSel = state.selectedSubjectId === s.id ? 'selected' : '';
+            opts += '<option value="' + s.id + '" ' + isSel + '>' + esc(s.name) + '</option>';
+          });
+          sel.innerHTML = opts;
+          document.getElementById('add-chap-names').value = '';
+          document.getElementById('modal-add-chapter').classList.add('open');
+        },
+        saveChapters: function () {
+          var subId = document.getElementById('add-chap-subject').value;
+          var rawText = document.getElementById('add-chap-names').value || '';
+          var lines = rawText.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+          if (lines.length === 0) { showToast('Enter at least one chapter name'); return; }
+          var exam = getActiveExam();
+          var sub = exam.subjects.find(function (s) { return s.id === subId; });
+          if (!sub) return;
+          lines.forEach(function (line) {
+            sub.chapters.push({
+              id: 'ch_' + Math.random().toString(36).slice(2, 9),
+              name: line,
+              checks: new Array(exam.columns.length).fill(false)
+            });
+          });
+          saveState();
+          renderAll();
+          this.closeModal('modal-add-chapter');
+          showToast('✓ Added ' + lines.length + ' chapter(s)');
+        },
+        openRenameModal: function (type, id1, id2) {
+          var exam = getActiveExam();
+          var currentVal = '';
+          if (type === 'subject') {
+            var s = exam.subjects.find(function (x) { return x.id === id1; });
+            if (!s) return;
+            currentVal = s.name;
+            document.getElementById('rename-modal-title').textContent = 'Rename Subject';
+          } else if (type === 'chapter') {
+            var s2 = exam.subjects.find(function (x) { return x.id === id1; });
+            if (!s2) return;
+            var c2 = s2.chapters.find(function (x) { return x.id === id2; });
+            if (!c2) return;
+            currentVal = c2.name;
+            document.getElementById('rename-modal-title').textContent = 'Rename Chapter';
+          } else if (type === 'column') {
+            currentVal = exam.columns[id1] || '';
+            document.getElementById('rename-modal-title').textContent = 'Rename Task Column';
+          }
+          modalCtx.renameTarget = { type: type, id1: id1, id2: id2 };
+          document.getElementById('rename-input').value = currentVal;
+          document.getElementById('modal-rename').classList.add('open');
+        },
+        confirmRename: function () {
+          var val = (document.getElementById('rename-input').value || '').trim();
+          if (!val || !modalCtx.renameTarget) return;
+          var exam = getActiveExam();
+          var t = modalCtx.renameTarget;
+          if (t.type === 'subject') {
+            var s = exam.subjects.find(function (x) { return x.id === t.id1; });
+            if (s) s.name = val;
+          } else if (t.type === 'chapter') {
+            var s2 = exam.subjects.find(function (x) { return x.id === t.id1; });
+            if (s2) {
+              var c2 = s2.chapters.find(function (x) { return x.id === t.id2; });
+              if (c2) c2.name = val;
+            }
+          } else if (t.type === 'column') {
+            exam.columns[t.id1] = val;
+            renderColumnsModalList();
+          }
+          saveState();
+          renderAll();
+          this.closeModal('modal-rename');
+          showToast('✓ Renamed successfully');
+        },
+        confirmDeleteSubject: function (subId) {
+          var exam = getActiveExam();
+          var s = exam.subjects.find(function (x) { return x.id === subId; });
+          if (!s) return;
+          document.getElementById('confirm-title').textContent = 'Delete Subject?';
+          document.getElementById('confirm-msg').textContent = 'Remove "' + s.name + '" and all its chapters from ' + exam.name + '?';
+          modalCtx.confirmCallback = function () {
+            exam.subjects = exam.subjects.filter(function (x) { return x.id !== subId; });
+            if (state.selectedSubjectId === subId) state.selectedSubjectId = 'all';
+            saveState();
+            renderAll();
+            showToast('✓ Subject deleted');
+          };
+          document.getElementById('modal-confirm').classList.add('open');
+        },
+        confirmDeleteChapter: function (subId, chId) {
+          var exam = getActiveExam();
+          var s = exam.subjects.find(function (x) { return x.id === subId; });
+          if (!s) return;
+          var c = s.chapters.find(function (x) { return x.id === chId; });
+          if (!c) return;
+          document.getElementById('confirm-title').textContent = 'Delete Chapter?';
+          document.getElementById('confirm-msg').textContent = 'Are you sure you want to delete "' + c.name + '"?';
+          modalCtx.confirmCallback = function () {
+            s.chapters = s.chapters.filter(function (x) { return x.id !== chId; });
+            saveState();
+            renderAll();
+            showToast('✓ Chapter deleted');
+          };
+          document.getElementById('modal-confirm').classList.add('open');
+        },
+        openQuoteModal: function () {
+          this.closeMenu();
+          document.getElementById('quote-input').value = state.quote || 'Tapasya';
+          document.getElementById('modal-quote').classList.add('open');
+        },
+        saveQuote: function () {
+          var val = (document.getElementById('quote-input').value || '').trim() || 'Tapasya';
+          state.quote = val;
+          saveState();
+          renderAll();
+          this.closeModal('modal-quote');
+          showToast('✓ Quote updated');
+        },
+        confirmResetDefault: function () {
+          this.closeMenu();
+          document.getElementById('confirm-title').textContent = 'Reset Default Data?';
+          document.getElementById('confirm-msg').textContent = 'Restore all 24 official bilingual exam syllabi and reset checkmarks?';
+          modalCtx.confirmCallback = function () {
+            state.quote = 'Tapasya';
+            state.exams = buildDefaultExams();
+            state.activeExamId = 'neet_en';
+            state.selectedSubjectId = 'all';
+            state.editMode = false;
+            saveState();
+            renderAll();
+            showToast('✓ Default syllabi restored');
+          };
+          document.getElementById('modal-confirm').classList.add('open');
+        },
+        runConfirmAction: function () {
+          this.closeModal('modal-confirm');
+          if (typeof modalCtx.confirmCallback === 'function') {
+            var fn = modalCtx.confirmCallback;
+            modalCtx.confirmCallback = null;
+            fn();
+          }
+        },
+        openShareModal: function () {
+          this.closeMenu();
+          var url = generatePrintableSheetPNG();
+          document.getElementById('share-preview-img').src = url;
+          document.getElementById('modal-share').classList.add('open');
+        },
+        openFullscreenViewer: function () {
+          document.getElementById('fv-img').src = modalCtx.lastPngDataUrl;
+          document.getElementById('fullscreen-viewer').classList.add('open');
+        },
+        closeFullscreenViewer: function () {
+          document.getElementById('fullscreen-viewer').classList.remove('open');
+        },
+        downloadSheetPNG: function () {
+          if (!modalCtx.lastPngDataUrl) return;
+          try {
+            var a = document.createElement('a');
+            a.href = modalCtx.lastPngBlob ? URL.createObjectURL(modalCtx.lastPngBlob) : modalCtx.lastPngDataUrl;
+            a.download = modalCtx.lastPngFilename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast('✓ Downloading tracker PNG...');
+          } catch (e) {
+            this.openFullscreenViewer();
+          }
+        },
+        shareSheetImage: function () {
+          var self = this;
+          if (navigator.share && modalCtx.lastPngBlob) {
+            try {
+              var file = new File([modalCtx.lastPngBlob], modalCtx.lastPngFilename, { type: 'image/png' });
+              navigator.share({
+                files: [file],
+                title: getActiveExam().name + ' Syllabus Tracker'
+              }).catch(function () {
+                self.openFullscreenViewer();
+              });
+              return;
+            } catch (e) {}
+          }
+          // Fallback for embedded Android WebViews that restrict navigator.share({ files })
+          this.openFullscreenViewer();
+        }
+      };
+
+      checkLock();
+      loadState();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
