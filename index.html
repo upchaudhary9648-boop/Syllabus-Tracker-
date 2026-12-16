@@ -1843,7 +1843,7 @@
         clearTimeout(el._timer);
         el._timer = setTimeout(function () {
           el.classList.remove('show');
-        }, 2400);
+        }, 2600);
       }
 
       function esc(str) {
@@ -2622,7 +2622,66 @@
           document.getElementById('fullscreen-viewer').classList.remove('open');
         },
         downloadSheetPNG: function () {
+          var self = this;
           if (!modalCtx.lastPngDataUrl) return;
+
+          // Native Android Cordova File Save to Downloads
+          if (window.cordova && window.resolveLocalFileSystemURL && window.cordova.file) {
+            var fileName = modalCtx.lastPngFilename || 'syllabus-tracker.png';
+            var blob = modalCtx.lastPngBlob;
+            if (!blob) {
+              try {
+                var byteStr = atob(modalCtx.lastPngDataUrl.split(',')[1]);
+                var ab = new ArrayBuffer(byteStr.length);
+                var ia = new Uint8Array(ab);
+                for (var i = 0; i < byteStr.length; i++) ia[i] = byteStr.charCodeAt(i);
+                blob = new Blob([ab], { type: 'image/png' });
+              } catch (e) {}
+            }
+
+            var targetDir = window.cordova.file.externalRootDirectory
+              ? window.cordova.file.externalRootDirectory + 'Download/'
+              : window.cordova.file.externalDataDirectory;
+
+            window.resolveLocalFileSystemURL(targetDir, function (dirEntry) {
+              dirEntry.getFile(fileName, { create: true, exclusive: false }, function (fileEntry) {
+                fileEntry.createWriter(function (fileWriter) {
+                  fileWriter.onwriteend = function () {
+                    showToast('✓ Saved to Downloads: ' + fileName);
+                  };
+                  fileWriter.onerror = function () {
+                    self.openFullscreenViewer();
+                  };
+                  fileWriter.write(blob);
+                }, function () {
+                  self.openFullscreenViewer();
+                });
+              }, function () {
+                self.openFullscreenViewer();
+              });
+            }, function () {
+              // Fallback to app external files directory if public Download path is restricted
+              if (window.cordova.file.externalDataDirectory) {
+                window.resolveLocalFileSystemURL(window.cordova.file.externalDataDirectory, function (fallbackDir) {
+                  fallbackDir.getFile(fileName, { create: true, exclusive: false }, function (fe) {
+                    fe.createWriter(function (fw) {
+                      fw.onwriteend = function () {
+                        showToast('✓ Saved PNG: ' + fileName);
+                      };
+                      fw.write(blob);
+                    });
+                  });
+                }, function () {
+                  self.openFullscreenViewer();
+                });
+              } else {
+                self.openFullscreenViewer();
+              }
+            });
+            return;
+          }
+
+          // Standard Browser Fallback
           try {
             var a = document.createElement('a');
             a.href = modalCtx.lastPngBlob ? URL.createObjectURL(modalCtx.lastPngBlob) : modalCtx.lastPngDataUrl;
@@ -2637,6 +2696,26 @@
         },
         shareSheetImage: function () {
           var self = this;
+          if (!modalCtx.lastPngDataUrl) return;
+
+          // Native Android Cordova SocialSharing Bridge
+          if (window.cordova && window.plugins && window.plugins.socialsharing) {
+            try {
+              window.plugins.socialsharing.share(
+                getActiveExam().name + ' Syllabus Tracker',
+                getActiveExam().name + ' Syllabus Tracker',
+                modalCtx.lastPngDataUrl,
+                null,
+                function () {},
+                function () {
+                  self.openFullscreenViewer();
+                }
+              );
+              return;
+            } catch (e) {}
+          }
+
+          // Standard Web Share API Fallback
           if (navigator.share && modalCtx.lastPngBlob) {
             try {
               var file = new File([modalCtx.lastPngBlob], modalCtx.lastPngFilename, { type: 'image/png' });
@@ -2649,7 +2728,8 @@
               return;
             } catch (e) {}
           }
-          // Fallback for embedded Android WebViews that restrict navigator.share({ files })
+
+          // Fallback for embedded Android WebViews without native plugins
           this.openFullscreenViewer();
         }
       };
@@ -2659,5 +2739,6 @@
       renderAll();
     })();
   </script>
+  <script src="cordova.js"></script>
 </body>
 </html>
