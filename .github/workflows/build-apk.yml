@@ -28,6 +28,7 @@ jobs:
           cp index.html apkapp/www/index.html
           cd apkapp
           cordova platform add android
+          cordova plugin add cordova-plugin-file cordova-plugin-x-socialsharing
           cordova build android --debug
 
       - name: Upload APK Artifact
